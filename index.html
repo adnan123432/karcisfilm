@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karcis Film</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <button class="btn small" id="logout" type="button">Logout</button>
+    <div class="brand">
+      <svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="9" fill="currentColor"/><circle cx="50" cy="24" r="9" fill="currentColor"/><circle cx="50" cy="76" r="9" fill="currentColor"/><circle cx="24" cy="50" r="9" fill="currentColor"/><circle cx="76" cy="50" r="9" fill="currentColor"/></svg>
+      <div><h1>Karcis Film</h1><p id="hello"></p></div>
+    </div>
+    <button class="btn small" id="theme" type="button">Ganti tema</button>
+  </header>
+  <section id="feat"></section>
+  <section class="stats" aria-label="Ringkasan">
+    <div class="stat"><b id="n1">0</b><span>Sudah ditonton</span></div>
+    <div class="stat"><b id="n2">0</b><span id="n2l">Selesai tahun ini</span></div>
+    <div class="stat"><b id="n3">–</b><span>Rata-rata rating</span></div>
+  </section>
+  <div class="tabs" role="tablist" id="tabs">
+    <b class="ind" id="ind"></b>
+    <button class="tab" role="tab" data-t="watching">Sedang ditonton<i></i></button>
+    <button class="tab" role="tab" data-t="watched">Sudah ditonton<i></i></button>
+    <button class="tab" role="tab" data-t="plan">Ingin ditonton<i></i></button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Cari judul, produksi, atau genre" aria-label="Cari film">
+    <select id="sort" aria-label="Urutkan"><option value="new">Terbaru ditambahkan</option><option value="title">Judul A–Z</option><option value="year">Tahun terbit</option><option value="rating">Rating tertinggi</option></select>
+    <div class="seg2" id="view"><button type="button" data-v="grid" aria-pressed="true">Kisi</button><button type="button" data-v="list" aria-pressed="false">Daftar</button></div>
+  </div>
+  <ul class="list" id="list"></ul>
+</div>
+<button class="btn primary fab" id="add" type="button">+ Tambah film</button>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="bg" id="bg">
+  <form class="sheet" id="form" onsubmit="return false" role="dialog" aria-modal="true" aria-labelledby="ft">
+    <h2 id="ft">Tambah film</h2>
+    <div class="f">
+      <label>Judul<input id="fTitle" maxlength="120" autocomplete="off"></label>
+      <div class="row">
+        <label>Tahun terbit<input id="fYear" type="number" min="1888" max="2100" inputmode="numeric"></label>
+        <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>
+      </div>
+      <div class="gsel" id="gsel"></div><div class="gsel" id="gsug" aria-label="Saran genre"></div>
+      <label>Produksi (studio/rumah produksi)<input id="fStudio" maxlength="80" autocomplete="off"></label>
+      <div class="f" style="gap:8px"><label style="margin:0">Poster (opsional)</label>
+        <div class="pz">Salin gambar dari Google (klik kanan, Salin gambar), lalu tekan Ctrl+V di sini. Di ponsel, tahan gambar lalu pilih Salin, kemudian tempel.</div>
+        <input id="fUrl" type="url" placeholder="Atau tempel tautan gambar (https://...)" inputmode="url">
+        <input id="fPoster" type="file" accept="image/*" aria-label="Atau pilih file gambar"><span class="hint" id="pv"></span></div>
+      <div><label style="margin-bottom:4px">Status</label>
+        <div class="seg" id="fStatus"><button type="button" class="btn" data-v="watching">Sedang ditonton</button><button type="button" class="btn" data-v="watched">Sudah ditonton</button><button type="button" class="btn" data-v="plan">Ingin ditonton</button></div></div>
+      <div id="lProg" class="f">
+        <label>Progres tontonan: <span id="pctv">0%</span><input id="fPct" type="range" min="0" max="100" step="5" value="0"></label>
+        <label>Keterangan progres<input id="fProg" maxlength="60" placeholder="mis. Episode 5 dari 12"></label>
+      </div>
+      <div id="lRate">
+        <label style="margin-bottom:2px">Rating (0–10)</label>
+        <div class="starpick" id="stars"></div>
+        <input id="fRating" type="number" min="0" max="10" step="0.1" placeholder="Contoh: 6.8" inputmode="decimal">
+      </div>
+      <label id="lDate">Tanggal selesai ditonton
+        <input id="fDate" type="date"></label>
+      <label>Catatan pribadi<textarea id="fNote" rows="3" maxlength="400" placeholder="Kesan, adegan favorit, atau siapa yang menemani"></textarea></label>
+      <p class="err" id="err" role="alert"></p>
+      <div class="acts" style="margin:0"><button class="btn primary" id="save" type="button">Simpan</button><button class="btn" id="cancel" type="button">Batal</button></div>
+    </div>
+  </form>
+</div>
+
+
+<div id="authGate" class="auth-gate">
+  <div class="auth-glow auth-glow-one"></div>
+  <div class="auth-glow auth-glow-two"></div>
+
+  <section class="auth-card" aria-label="Login Karcis Film">
+    <div class="auth-brand">
+      <div class="auth-logo" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="7"/>
+          <circle cx="50" cy="50" r="9" fill="currentColor"/>
+          <circle cx="50" cy="25" r="8" fill="currentColor"/>
+          <circle cx="50" cy="75" r="8" fill="currentColor"/>
+          <circle cx="25" cy="50" r="8" fill="currentColor"/>
+          <circle cx="75" cy="50" r="8" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="auth-kicker">YOUR PERSONAL MOVIE ARCHIVE</span>
+      <h2>Karcis <span>Film.</span></h2>
+      <p class="auth-intro">Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.</p>
+    </div>
+
+    <div class="auth-divider"><span>MASUK KE AKUNMU</span></div>
+
+    <div class="auth-fields">
+      <label class="auth-label" for="authEmail">Email</label>
+      <input class="auth-input" id="authEmail" type="email" placeholder="nama@email.com"
+        autocomplete="email" inputmode="email">
+
+      <label class="auth-label" for="authPassword">Password</label>
+      <input class="auth-input" id="authPassword" type="password" placeholder="Masukkan password"
+        autocomplete="current-password">
+    </div>
+
+    <button class="auth-submit" id="authLogin" type="button">Login <span aria-hidden="true">→</span></button>
+    <button type="button" id="forgotPassword">Lupa Password?</button>
+    <button class="auth-signup" id="authSignup" type="button">Buat akun baru</button>
+    <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+    <p class="auth-footnote">Koleksi film pribadimu, tersimpan dengan aman.</p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+<footer class="site-footer">
+  <h3>🎬 Karcis Film</h3>
+  <span class="footer-tagline">YOUR PERSONAL MOVIE COLLECTION</span>
+  <p>Simpan cerita, kenang setiap tontonan.</p>
+  <div class="footer-divider"></div>
+  <small>© 2026 Karcis Film · All Rights Reserved.</small>
+  <small class="footer-credit">Designed by AdasTzy</small>
+</footer>
+</body>
+</html>
