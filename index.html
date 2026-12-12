@@ -76,7 +76,11 @@
   <form class="sheet" id="form" onsubmit="return false" role="dialog" aria-modal="true" aria-labelledby="ft">
     <h2 id="ft">Tambah film</h2>
     <div class="f">
-      <label>Judul<input id="fTitle" maxlength="120" autocomplete="off"></label>
+      <div class="acwrap">
+        <label>Judul<input id="fTitle" maxlength="120" autocomplete="off" aria-autocomplete="list" aria-controls="acBox" aria-expanded="false"></label>
+        <ul class="ac" id="acBox" role="listbox" aria-label="Saran judul" hidden></ul>
+        <p class="hint" id="acMsg" role="status">Ketik judul untuk mengisi data dan poster secara otomatis.</p>
+      </div>
       <label>Kategori tontonan
         <select id="fType">
           <option value="Movie">Film / Movie</option>
@@ -202,6 +206,7 @@
   <div class="footer-divider"></div>
   <small>© 2026 Karcis Film · All Rights Reserved.</small>
   <small class="footer-credit">Designed by AdasTzy</small>
+  <small class="footer-credit">Data &amp; poster dari TMDB dan MyAnimeList (Jikan). Produk ini memakai API TMDB tetapi tidak didukung atau disertifikasi oleh TMDB.</small>
 </footer>
 </body>
 </html>

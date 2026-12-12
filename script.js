@@ -10,7 +10,13 @@
   let currentUser = null;
   let viewOnly = false,
     pub = null,
-    pubTimer = null;
+    pubTimer = null,
+    autoMeta = null,
+    acTimer = 0,
+    acSeq = 0,
+    acCtl = null,
+    acItems = [],
+    acIdx = -1;
   const colorCache = new Map();
   const KEY = "karcis-film-v1",
     PK = "karcis-prefs";
@@ -579,6 +585,9 @@ function save() {
     rate = f ? Number(f.rating) || 0 : 0;
     $("fRating").value = rate ? rate.toFixed(1) : "";
     $("err").textContent = "";
+    autoMeta = null;
+    acClose();
+    $("acMsg").textContent = "Ketik judul untuk mengisi data dan poster secara otomatis.";
     drawStars();
     drawG();
     syncForm();
@@ -588,6 +597,7 @@ function save() {
     setTimeout(() => $("fTitle").focus(), 50);
   }
   function closeForm() {
+    acClose();
     $("bg").classList.remove("open");
     $("add").style.display = "";
   }
@@ -765,6 +775,7 @@ function save() {
       pct: status === "watching" ? +$("fPct").value : 0,
       note: $("fNote").value.trim(),
     };
+    if (autoMeta) Object.assign(d, autoMeta);
     if (editId) {
       films = films.map((f) => (f.id === editId ? Object.assign({}, f, d) : f));
     } else {
@@ -1997,6 +2008,143 @@ function save() {
     document.title = row.title + " \u00b7 Karcis Film";
     render();
   }
+
+
+  /* ============ ISI OTOMATIS (TMDB / JIKAN) ============ */
+  function acClose() {
+    clearTimeout(acTimer);
+    if (acCtl) acCtl.abort();
+    acSeq++;
+    $("acBox").hidden = true;
+    $("acBox").innerHTML = "";
+    $("fTitle").setAttribute("aria-expanded", "false");
+    acItems = [];
+    acIdx = -1;
+  }
+  function acRender(items, note) {
+    acItems = items;
+    acIdx = -1;
+    if (!items.length && !note) return acClose();
+    $("acBox").innerHTML =
+      (note ? '<li class="ac-note">' + esc(note) + "</li>" : "") +
+      items
+        .map((r, i) => {
+          const meta = [r.type + (r.sub && r.sub !== "TV" ? " " + r.sub : ""), yearLabel(r)].filter(Boolean).join(" \u00b7 ");
+          return (
+            '<li class="ac-it" role="option" data-i="' + i + '">' +
+            (r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ac-ph"></span>') +
+            '<span class="ac-tx"><b>' + esc(r.title) + "</b><small>" + esc(meta) + (r.src === "jikan" ? " \u00b7 MAL" : " \u00b7 TMDB") + "</small></span></li>"
+          );
+        })
+        .join("");
+    $("acBox").hidden = false;
+    $("fTitle").setAttribute("aria-expanded", "true");
+  }
+  async function acSearch(q) {
+    const seq = ++acSeq;
+    if (acCtl) acCtl.abort();
+    acCtl = new AbortController();
+    acRender([], "Mencari\u2026");
+    try {
+      const r = await fetch("/api/search?q=" + encodeURIComponent(q), { signal: acCtl.signal });
+      if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("unavailable");
+      const j = await r.json();
+      if (seq !== acSeq) return;
+      const w = j.warnings || [],
+        warn = w.indexOf("tmdb_no_key") >= 0 || w.indexOf("tmdb_bad_key") >= 0
+          ? "Film & series belum aktif: kunci TMDB belum diatur dengan benar di Vercel."
+          : w.indexOf("tmdb_error") >= 0 ? "Sebagian hasil (film & series) sedang tidak tersedia." : "";
+      if (!(j.results || []).length) acRender([], warn || "Tidak ada hasil. Isi data secara manual saja.");
+      else acRender(j.results, warn);
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (seq !== acSeq) return;
+      acRender([], "Pencarian otomatis belum tersedia. Isi data secara manual.");
+    }
+  }
+  function usePosterAuto(src) {
+    $("pv").textContent = "Memuat poster\u2026";
+    const load = (u, fail) => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => {
+        try {
+          fromImg(im);
+        } catch (e) {
+          fail();
+        }
+      };
+      im.onerror = fail;
+      im.src = u;
+    };
+    // lewat proxy gambar agar bisa disimpan sebagai data (tidak bergantung pada situs asal)
+    load("https://wsrv.nl/?url=" + encodeURIComponent(src) + "&w=500&output=jpg", () => useUrl(src));
+  }
+  function fillFromResult(d) {
+    $("fTitle").value = d.title || $("fTitle").value;
+    if (TYPES.indexOf(d.type) >= 0) $("fType").value = d.type;
+    $("fOngoing").checked = !!d.ongoing;
+    syncYear();
+    $("fYear").value = d.year || "";
+    $("fYearEnd").value = !d.ongoing && d.yearEnd ? d.yearEnd : "";
+    if ((d.genres || []).length) {
+      fg = [];
+      addG(d.genres.join(","));
+    }
+    if (d.studio) $("fStudio").value = d.studio;
+    if (d.poster) usePosterAuto(d.poster);
+    autoMeta = { ext: d.ext };
+    if (d.runtime) autoMeta.runtime = d.runtime;
+    if (d.episodes) autoMeta.episodes = d.episodes;
+  }
+  async function acPick(i) {
+    const r = acItems[i];
+    if (!r) return;
+    acClose();
+    $("acMsg").textContent = "Mengisi data\u2026";
+    let d = r;
+    if (r.src === "tmdb") {
+      try {
+        const resp = await fetch("/api/search?src=" + r.kind + "&id=" + r.id);
+        const j = await resp.json();
+        if (j && j.item) d = Object.assign({}, r, j.item);
+      } catch (e) {}
+    }
+    d.ext = r.src + ":" + r.kind + ":" + r.id;
+    fillFromResult(d);
+    $("acMsg").textContent = "Data terisi dari " + (r.src === "tmdb" ? "TMDB" : "MyAnimeList") + ". Periksa lagi sebelum menyimpan.";
+  }
+  $("fTitle").addEventListener("input", () => {
+    clearTimeout(acTimer);
+    const q = $("fTitle").value.trim();
+    if (q.length < 2) return acClose();
+    acTimer = setTimeout(() => acSearch(q), 450);
+  });
+  $("fTitle").addEventListener("keydown", (e) => {
+    if ($("acBox").hidden) return;
+    const its = $("acBox").querySelectorAll(".ac-it");
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      acClose();
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && its.length) {
+      e.preventDefault();
+      acIdx = (acIdx + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length;
+      its.forEach((el, k) => el.classList.toggle("on", k === acIdx));
+      its[acIdx].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && acIdx >= 0) {
+      e.preventDefault();
+      acPick(+its[acIdx].dataset.i);
+    }
+  });
+  $("acBox").addEventListener("mousedown", (e) => {
+    const li = e.target.closest(".ac-it");
+    if (!li) return;
+    e.preventDefault();
+    acPick(+li.dataset.i);
+  });
+  document.addEventListener("click", (e) => {
+    if (!$("acBox").hidden && !e.target.closest(".acwrap")) acClose();
+  });
 
   const fine = matchMedia("(hover:hover) and (pointer:fine)").matches && !reduce;
   let cur = null;
