@@ -55,6 +55,12 @@
       ? s
       : d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
   }
+  function yearLabel(f) {
+    if (!f || !f.year) return "";
+    if (f.ongoing) return f.year + "\u2013Sekarang";
+    if (f.yearEnd && Number(f.yearEnd) !== Number(f.year)) return f.year + "\u2013" + f.yearEnd;
+    return String(f.year);
+  }
   function trailer(f) {
     return (
       "https://www.youtube.com/results?search_query=" +
@@ -241,7 +247,7 @@ function save() {
       esc(f.title) +
       "</h2><p>" +
       esc(f.studio || "Produksi belum diisi") +
-      (f.year ? ", " + esc(f.year) : "") +
+      (f.year ? ", " + esc(yearLabel(f)) : "") +
       (gl(f).length ? " — " + esc(gl(f).join(", ")) : "") +
       "</p>" +
       (p || f.progress
@@ -355,7 +361,7 @@ function save() {
         : "") +
       (f.poster ? "<b></b>" : "<b>" + esc(f.title.charAt(0).toUpperCase()) + "</b>") +
       "<small>" +
-      esc(f.year || "") +
+      esc(yearLabel(f)) +
       '</small></div><div class="info"><h3>' +
       esc(f.title) +
       '</h3><p class="meta">' +
@@ -519,12 +525,33 @@ function save() {
       .querySelectorAll("#fStatus button")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === status));
   }
+  function syncYear() {
+    const t = $("fType").value,
+      range = t === "Series" || t === "Anime",
+      on = $("fOngoing").checked;
+    $("lYearEnd").style.display = range ? "" : "none";
+    $("lOngoing").style.display = range ? "" : "none";
+    $("yearRow").style.gridTemplateColumns = range ? "" : "1fr";
+    $("lYearT").textContent = range ? "Tahun mulai" : "Tahun terbit";
+    $("fYearEnd").disabled = on;
+    if (on) $("fYearEnd").value = "";
+    $("yearHint").textContent =
+      t === "Series"
+        ? "Series: isi tahun mulai dan tahun selesai, atau centang \u201cMasih tayang\u201d."
+        : t === "Anime"
+          ? "Anime film: isi satu tahun saja. Anime series: isi tahun mulai dan selesai."
+          : "";
+  }
+  $("fType").addEventListener("change", syncYear);
+  $("fOngoing").addEventListener("change", syncYear);
   function openForm(f) {
     editId = f ? f.id : null;
     $("ft").textContent = f ? "Ubah film" : "Tambah film";
     $("fTitle").value = f ? f.title : "";
     $("fType").value = f && TYPES.includes(f.type) ? f.type : "Movie";
     $("fYear").value = f && f.year ? f.year : "";
+    $("fYearEnd").value = f && f.yearEnd ? f.yearEnd : "";
+    $("fOngoing").checked = !!(f && f.ongoing);
     fg = f ? gl(f).slice() : [];
     $("fGenre").value = "";
     $("fStudio").value = f ? f.studio : "";
@@ -544,6 +571,7 @@ function save() {
     drawStars();
     drawG();
     syncForm();
+    syncYear();
     $("bg").classList.add("open");
     $("add").style.display = "none";
     setTimeout(() => $("fTitle").focus(), 50);
@@ -679,20 +707,42 @@ function save() {
     addG($("fGenre").value);
     $("fGenre").value = "";
     const t = $("fTitle").value.trim(),
-      y = parseInt($("fYear").value, 10);
+      y = parseInt($("fYear").value, 10),
+      type = $("fType").value,
+      range = type === "Series" || type === "Anime",
+      ongoing = range && $("fOngoing").checked,
+      ye = range && !ongoing ? parseInt($("fYearEnd").value, 10) : NaN;
     if (!t) {
       $("err").textContent = "Judul film wajib diisi.";
       $("fTitle").focus();
       return;
     }
     if ($("fYear").value && (isNaN(y) || y < 1888 || y > 2100)) {
-      $("err").textContent = "Tahun terbit harus antara 1888 dan 2100.";
+      $("err").textContent = (range ? "Tahun mulai" : "Tahun terbit") + " harus antara 1888 dan 2100.";
+      return;
+    }
+    if (range && !ongoing && $("fYearEnd").value && (isNaN(ye) || ye < 1888 || ye > 2100)) {
+      $("err").textContent = "Tahun selesai harus antara 1888 dan 2100.";
+      return;
+    }
+    if (range && (ongoing || !isNaN(ye)) && !y) {
+      $("err").textContent = "Isi tahun mulai terlebih dahulu.";
+      return;
+    }
+    if (!isNaN(ye) && ye < y) {
+      $("err").textContent = "Tahun selesai tidak boleh lebih awal dari tahun mulai.";
+      return;
+    }
+    if (type === "Series" && y && !ongoing && isNaN(ye)) {
+      $("err").textContent = "Series: isi tahun selesai, atau centang \u201cMasih tayang\u201d.";
       return;
     }
     const d = {
       title: t,
       type: $("fType").value,
       year: y || "",
+      yearEnd: !isNaN(ye) ? ye : "",
+      ongoing: !!ongoing,
       studio: $("fStudio").value.trim(),
       genre: fg.join(", "),
       genres: fg.slice(),

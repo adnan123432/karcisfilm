@@ -1508,3 +1508,10 @@ input[type=range]{
   }
   .category-chip { min-width: 84px; }
 }
+
+
+/* Rentang tahun (Series / Anime) */
+label.chk{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+label.chk input{width:auto;min-width:0;margin:0;padding:0;accent-color:var(--accent,currentColor)}
+#yearHint:empty{display:none}
+#yearHint{margin:-6px 0 0;font-size:.8rem;opacity:.7}

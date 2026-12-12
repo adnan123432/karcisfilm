@@ -54,10 +54,13 @@
           <option value="Anime">Anime</option>
         </select>
       </label>
-      <div class="row">
-        <label>Tahun terbit<input id="fYear" type="number" min="1888" max="2100" inputmode="numeric"></label>
-        <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>
+      <div class="row" id="yearRow">
+        <label><span id="lYearT">Tahun terbit</span><input id="fYear" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2024"></label>
+        <label id="lYearEnd">Tahun selesai<input id="fYearEnd" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2025"></label>
       </div>
+      <label class="chk" id="lOngoing"><input id="fOngoing" type="checkbox"> Masih tayang (tampil sebagai &ldquo;Sekarang&rdquo;)</label>
+      <p class="hint" id="yearHint"></p>
+      <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>
       <div class="gsel" id="gsel"></div><div class="gsel" id="gsug" aria-label="Saran genre"></div>
       <label>Produksi (studio/rumah produksi)<input id="fStudio" maxlength="80" autocomplete="off"></label>
       <div class="f" style="gap:8px"><label style="margin:0">Poster (opsional)</label>
