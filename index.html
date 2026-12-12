@@ -4,6 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Karcis Film</title>
+<meta name="description" content="Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.">
+<meta name="theme-color" content="#14102e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Karcis Film">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Karcis Film — arsip tontonan pribadimu">
+<meta property="og:description" content="Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.">
+<meta property="og:url" content="https://karcis-film.vercel.app/">
+<meta property="og:image" content="https://karcis-film.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Karcis Film, arsip tontonan pribadi">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Karcis Film — arsip tontonan pribadimu">
+<meta name="twitter:description" content="Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.">
+<meta name="twitter:image" content="https://karcis-film.vercel.app/og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -24,7 +42,18 @@
     <div class="stat"><b id="n2">0</b><span id="n2l">Selesai tahun ini</span></div>
     <div class="stat"><b id="n3">–</b><span>Rata-rata rating</span></div>
   </section>
-  <div class="stats-cta"><button class="btn small" id="openStats" type="button">Lihat statistik lengkap &rarr;</button></div>
+  <div class="quick">
+  <button class="stats-link" id="openStats" type="button">
+    <span class="sl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-5"/></svg></span>
+    <span class="sl-tx"><b>Statistik tontonan</b><small>Grafik, genre favorit, dan sebaran rating</small></span>
+    <span class="sl-ar" aria-hidden="true">&rarr;</span>
+  </button>
+  <button class="stats-link" id="openColl" type="button">
+    <span class="sl-ic alt" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
+    <span class="sl-tx"><b>Koleksi publik</b><small>Bagikan daftar tontonanmu lewat satu link</small></span>
+    <span class="sl-ar" aria-hidden="true">&rarr;</span>
+  </button>
+  </div>
   <div class="tabs" role="tablist" id="tabs">
     <b class="ind" id="ind"></b>
     <button class="tab" role="tab" data-t="watching">Sedang ditonton<i></i></button>
@@ -91,7 +120,7 @@
 
 <div class="bg" id="sbg">
   <section class="sheet stats-sheet" role="dialog" aria-modal="true" aria-labelledby="stt">
-    <div class="sheet-head"><h2 id="stt">Statistik tontonan</h2><button class="btn small" id="statsClose" type="button">Tutup</button></div>
+    <div class="sheet-head"><h2 id="stt">Statistik tontonan</h2><div class="grp"><button class="btn small primary" id="statsShare" type="button">Bagikan</button><button class="btn small" id="statsClose" type="button">Tutup</button></div></div>
     <div class="ychips" id="statsYears" aria-label="Pilih periode"></div>
     <div id="statsBody"></div>
   </section>
@@ -105,6 +134,23 @@
     <div class="seg2" id="shFmt"><button type="button" data-f="post" aria-pressed="true">Post 4:5</button><button type="button" data-f="story" aria-pressed="false">Story 9:16</button></div>
     <label class="chk"><input id="shNote" type="checkbox" checked> Sertakan catatan pribadi</label>
     <div class="acts"><button class="btn primary" id="shSave" type="button">Unduh PNG</button><button class="btn" id="shShare" type="button">Bagikan</button><button class="btn" id="shClose" type="button">Tutup</button></div>
+  </section>
+</div>
+
+<div class="bg" id="cbg">
+  <section class="sheet coll-sheet" role="dialog" aria-modal="true" aria-labelledby="cht">
+    <div class="sheet-head"><h2 id="cht">Koleksi publik</h2><button class="btn small" id="collClose" type="button">Tutup</button></div>
+    <p class="hint" id="collIntro"></p>
+    <div class="f">
+      <label>Nama koleksi<input id="cName" maxlength="60" autocomplete="off"></label>
+      <label class="chk"><input id="cNotes" type="checkbox"> Tampilkan catatan pribadi di halaman publik</label>
+      <div class="f" id="cLinkBox" style="gap:8px">
+        <label>Link koleksi<input id="cLink" readonly></label>
+        <div class="acts" style="margin:0"><button class="btn small primary" id="cCopy" type="button">Salin link</button><a class="btn small" id="cOpen" target="_blank" rel="noopener">Buka</a><button class="btn small" id="cShare" type="button">Bagikan</button></div>
+      </div>
+      <p class="err" id="cErr" role="alert"></p>
+      <div class="acts" style="margin:0"><button class="btn primary" id="cSave" type="button">Aktifkan link publik</button><button class="btn danger" id="cOff" type="button">Matikan link</button></div>
+    </div>
   </section>
 </div>
 
