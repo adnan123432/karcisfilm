@@ -337,6 +337,8 @@ function save() {
         '<button class="btn small primary" data-a="start" data-id="' +
         f.id +
         '">Mulai menonton</button>';
+    if (f.status === "watched")
+      acts += '<button class="btn small primary" data-a="share" data-id="' + f.id + '">Bagikan</button>';
     acts += '<button class="btn small" data-a="edit" data-id="' + f.id + '">Ubah</button>';
     acts +=
       confirmId === f.id
@@ -831,6 +833,9 @@ function save() {
     } else if (a === "edit") {
       openForm(f);
       return;
+    } else if (a === "share") {
+      if (f) openShare(f);
+      return;
     } else if (a === "done") {
       f.status = "watched";
       f.date = today();
@@ -852,6 +857,562 @@ function save() {
   }
   $("list").addEventListener("click", onAct);
   $("feat").addEventListener("click", onAct);
+
+  /* ============ STATISTIK ============ */
+  let statsY = "all";
+  const MON = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const TCOL = { Movie: "var(--accent)", Series: "var(--accent2)", Anime: "var(--cyan)" };
+  function tType(f) {
+    return TYPES.includes(f.type) ? f.type : "Movie";
+  }
+  function fDate(f) {
+    return f.date || "";
+  }
+  function barChart(labels, vals) {
+    const mx = Math.max.apply(null, vals.concat(1));
+    return (
+      '<div class="bc">' +
+      vals
+        .map(
+          (v, i) =>
+            '<div class="bcol"><span class="bv">' +
+            (v || "") +
+            '</span><div class="bt"><i style="height:' +
+            (v ? Math.max(4, (v / mx) * 100) : 0) +
+            '%"></i></div><span class="bl">' +
+            esc(labels[i]) +
+            "</span></div>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  function hbars(rows) {
+    const mx = Math.max.apply(null, rows.map((r) => r.n).concat(1));
+    return rows
+      .map(
+        (r) =>
+          '<div class="hb"><span class="hl" title="' +
+          esc(r.l) +
+          '">' +
+          esc(r.l) +
+          '</span><span class="hbar"><i style="width:' +
+          (r.n / mx) * 100 +
+          '%"></i></span><span class="hv">' +
+          r.n +
+          " film" +
+          (r.avg ? " · ★ " + r.avg.toFixed(1) : "") +
+          "</span></div>",
+      )
+      .join("");
+  }
+  function groupBy(list, keysOf) {
+    const m = {};
+    list.forEach((f) =>
+      keysOf(f).forEach((k) => {
+        const o = m[k] || (m[k] = { l: k, n: 0, sum: 0, rn: 0 });
+        o.n++;
+        if (f.rating > 0) {
+          o.sum += Number(f.rating);
+          o.rn++;
+        }
+      }),
+    );
+    return Object.keys(m)
+      .map((k) => Object.assign(m[k], { avg: m[k].rn ? m[k].sum / m[k].rn : 0 }))
+      .sort((a, b) => b.n - a.n || b.avg - a.avg || a.l.localeCompare(b.l));
+  }
+  function renderStats() {
+    const all = films.filter((f) => f.status === "watched");
+    const years = Array.from(new Set(all.map((f) => fDate(f).slice(0, 4)).filter(Boolean)))
+      .sort()
+      .reverse();
+    if (statsY !== "all" && years.indexOf(statsY) < 0) statsY = "all";
+    $("statsYears").innerHTML = ["all"]
+      .concat(years)
+      .map(
+        (y) =>
+          '<button type="button" class="ychip" data-y="' +
+          y +
+          '" aria-pressed="' +
+          (statsY === y) +
+          '">' +
+          (y === "all" ? "Semua waktu" : y) +
+          "</button>",
+      )
+      .join("");
+    const list = statsY === "all" ? all : all.filter((f) => fDate(f).slice(0, 4) === statsY);
+    const body = $("statsBody");
+    if (!list.length) {
+      body.innerHTML = '<p class="empty">Belum ada tontonan selesai untuk periode ini.</p>';
+      return;
+    }
+    const rated = list.filter((f) => f.rating > 0);
+    const avg = rated.length ? rated.reduce((s, f) => s + Number(f.rating), 0) / rated.length : null;
+    const best = rated.slice().sort((a, b) => b.rating - a.rating)[0];
+    const queue = films.filter((f) => f.status === "plan").length;
+
+    let out =
+      '<div class="tiles">' +
+      '<div class="stat"><b>' + list.length + "</b><span>Selesai ditonton</span></div>" +
+      '<div class="stat"><b>' + (avg ? avg.toFixed(1) : "–") + "</b><span>Rata-rata rating</span></div>" +
+      '<div class="stat"><b>' + (best ? Number(best.rating).toFixed(1) : "–") + "</b><span>Rating tertinggi</span>" +
+      (best ? "<small>" + esc(best.title) + "</small>" : "") + "</div>" +
+      '<div class="stat"><b>' + queue + "</b><span>Antrean ingin ditonton</span></div></div>";
+
+    // kategori
+    const tc = { Movie: 0, Series: 0, Anime: 0 };
+    list.forEach((f) => tc[tType(f)]++);
+    out +=
+      '<section class="sc"><h3>Jenis tontonan</h3><div class="stack">' +
+      Object.keys(tc)
+        .filter((k) => tc[k])
+        .map((k) => '<i style="width:' + (tc[k] / list.length) * 100 + "%;background:" + TCOL[k] + '"></i>')
+        .join("") +
+      '</div><div class="legend">' +
+      Object.keys(tc)
+        .map(
+          (k) =>
+            '<span style="--c:' + TCOL[k] + '">' + k + " " + tc[k] +
+            (tc[k] ? " (" + Math.round((tc[k] / list.length) * 100) + "%)" : "") + "</span>",
+        )
+        .join("") +
+      "</div></section>";
+
+    // waktu
+    if (statsY === "all") {
+      const ys = years.slice(0, 8).reverse();
+      if (ys.length)
+        out +=
+          '<section class="sc"><h3>Selesai per tahun</h3>' +
+          barChart(ys, ys.map((y) => list.filter((f) => fDate(f).slice(0, 4) === y).length)) +
+          "</section>";
+    } else {
+      out +=
+        '<section class="sc"><h3>Selesai per bulan, ' + statsY + "</h3>" +
+        barChart(MON, MON.map((_, m) => list.filter((f) => +fDate(f).slice(5, 7) === m + 1).length)) +
+        "</section>";
+    }
+
+    // distribusi rating
+    if (rated.length) {
+      const bins = new Array(10).fill(0);
+      rated.forEach((f) => bins[Math.min(10, Math.max(1, Math.ceil(Number(f.rating)))) - 1]++);
+      out +=
+        '<section class="sc"><h3>Sebaran rating</h3>' +
+        barChart(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], bins) +
+        "</section>";
+    }
+
+    // genre & studio
+    const gs = groupBy(list, (f) => gl(f)).slice(0, 6);
+    if (gs.length) out += '<section class="sc"><h3>Genre favorit</h3>' + hbars(gs) + "</section>";
+    const ss = groupBy(list, (f) => (f.studio && f.studio.trim() ? [f.studio.trim()] : [])).slice(0, 5);
+    if (ss.length) out += '<section class="sc"><h3>Produksi terbanyak</h3>' + hbars(ss) + "</section>";
+
+    // top rating
+    const top = rated.slice().sort((a, b) => b.rating - a.rating).slice(0, 5);
+    if (top.length)
+      out +=
+        '<section class="sc"><h3>Rating tertinggi</h3><ol class="toplist">' +
+        top.map((f) => "<li><b>" + esc(f.title) + "</b><span>★ " + Number(f.rating).toFixed(1) + "</span></li>").join("") +
+        "</ol></section>";
+
+    body.innerHTML = out;
+  }
+  function openStats() {
+    renderStats();
+    $("sbg").classList.add("open");
+    $("add").style.display = "none";
+  }
+  function closeStats() {
+    $("sbg").classList.remove("open");
+    if (!$("bg").classList.contains("open") && !$("shbg").classList.contains("open")) $("add").style.display = "";
+  }
+  $("openStats").onclick = openStats;
+  $("statsClose").onclick = closeStats;
+  $("sbg").addEventListener("click", (e) => {
+    if (e.target === $("sbg")) closeStats();
+  });
+  $("statsYears").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    statsY = b.dataset.y;
+    renderStats();
+  });
+
+  /* ============ KARTU SHARE ============ */
+  let shFilm = null,
+    shFmt = "post",
+    shTok = 0,
+    shCv = null;
+  function loadImg(src) {
+    return new Promise((res) => {
+      if (!src) return res(null);
+      const im = new Image();
+      if (src.indexOf("data:") !== 0) im.crossOrigin = "anonymous";
+      const t = setTimeout(() => res(null), 8000);
+      im.onload = () => {
+        clearTimeout(t);
+        res(im);
+      };
+      im.onerror = () => {
+        clearTimeout(t);
+        res(null);
+      };
+      im.src = src;
+    });
+  }
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function starPath(c, cx, cy, R) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5,
+        r = i % 2 ? R * 0.48 : R,
+        x = cx + Math.cos(a) * r,
+        y = cy + Math.sin(a) * r;
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    }
+    c.closePath();
+  }
+  function wrapText(c, text, maxW, maxLines) {
+    const words = String(text).split(/\s+/).filter(Boolean),
+      lines = [];
+    let cur = "";
+    words.forEach((w) => {
+      const t = cur ? cur + " " + w : w;
+      if (!cur || c.measureText(t).width <= maxW) cur = t;
+      else {
+        lines.push(cur);
+        cur = w;
+      }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      lines.length = maxLines;
+      let l = lines[maxLines - 1];
+      while (l.length > 1 && c.measureText(l + "\u2026").width > maxW) l = l.slice(0, -1);
+      lines[maxLines - 1] = l.replace(/[\s.,;:]+$/, "") + "\u2026";
+    }
+    return lines;
+  }
+  async function drawShare(f, fmt, withNote) {
+    const W = 1080,
+      story = fmt === "story",
+      H = story ? 1920 : 1350,
+      cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const c = cv.getContext("2d"),
+      D = '"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif',
+      B = '"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif',
+      GOLD = "#ffbe3d";
+    try {
+      await Promise.all([
+        document.fonts.load('800 60px "Bricolage Grotesque"'),
+        document.fonts.load('600 30px "Figtree"'),
+        document.fonts.load('italic 500 30px "Figtree"'),
+      ]);
+    } catch (e) {}
+    const img = await loadImg(f.poster),
+      missed = !!f.poster && !img,
+      h = hue(f.title);
+    c.textBaseline = "top";
+    c.textAlign = "left";
+
+    // latar
+    const g = c.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, "hsl(" + h + ",60%,26%)");
+    g.addColorStop(0.55, "hsl(" + ((h + 40) % 360) + ",45%,12%)");
+    g.addColorStop(1, "#0a0919");
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    const rg = c.createRadialGradient(W / 2, H * 0.28, 0, W / 2, H * 0.28, W * 0.75);
+    rg.addColorStop(0, "hsla(" + h + ",90%,60%,.30)");
+    rg.addColorStop(1, "hsla(" + h + ",90%,60%,0)");
+    c.fillStyle = rg;
+    c.fillRect(0, 0, W, H);
+
+    // header: reel + merek + jenis
+    const hy = story ? 90 : 70,
+      rx = 110,
+      ry = hy + 24;
+    c.strokeStyle = "#fff";
+    c.lineWidth = 5;
+    c.beginPath();
+    c.arc(rx, ry, 27, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = "#fff";
+    [[0, 0], [0, -14], [0, 14], [-14, 0], [14, 0]].forEach((p) => {
+      c.beginPath();
+      c.arc(rx + p[0], ry + p[1], 5, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.font = "800 34px " + D;
+    c.fillStyle = "#fff";
+    c.fillText("KARCIS FILM", rx + 46, hy + 6);
+    const tl = tType(f).toUpperCase();
+    c.font = "700 24px " + B;
+    const tw = c.measureText(tl).width + 48;
+    c.fillStyle = "rgba(255,255,255,.14)";
+    rr(c, W - 80 - tw, hy + 2, tw, 46, 23);
+    c.fill();
+    c.fillStyle = "#fff";
+    c.fillText(tl, W - 80 - tw + 24, hy + 12);
+
+    // poster
+    const pw = story ? 560 : 400,
+      ph = story ? 840 : 600,
+      px = (W - pw) / 2,
+      py = story ? 210 : 150;
+    c.save();
+    c.shadowColor = "rgba(0,0,0,.55)";
+    c.shadowBlur = 60;
+    c.shadowOffsetY = 30;
+    c.fillStyle = "#1b1740";
+    rr(c, px, py, pw, ph, 28);
+    c.fill();
+    c.restore();
+    c.save();
+    rr(c, px, py, pw, ph, 28);
+    c.clip();
+    if (img) {
+      const sc = Math.max(pw / img.width, ph / img.height),
+        dw = img.width * sc,
+        dh = img.height * sc;
+      c.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+    } else {
+      const pg = c.createLinearGradient(px, py, px + pw, py + ph);
+      pg.addColorStop(0, "hsl(" + h + ",65%,45%)");
+      pg.addColorStop(1, "hsl(" + ((h + 60) % 360) + ",60%,22%)");
+      c.fillStyle = pg;
+      c.fillRect(px, py, pw, ph);
+      c.fillStyle = "rgba(255,255,255,.9)";
+      c.font = "800 " + Math.round(pw * 0.5) + "px " + D;
+      c.textAlign = "center";
+      c.fillText(f.title.charAt(0).toUpperCase(), W / 2, py + ph / 2 - pw * 0.3);
+      c.textAlign = "left";
+    }
+    c.restore();
+    c.strokeStyle = "rgba(255,255,255,.2)";
+    c.lineWidth = 3;
+    rr(c, px, py, pw, ph, 28);
+    c.stroke();
+
+    // judul
+    let y = py + ph + (story ? 80 : 66);
+    c.textAlign = "center";
+    c.fillStyle = "#fff";
+    const fs = story ? 72 : 64;
+    c.font = "800 " + fs + "px " + D;
+    wrapText(c, f.title, W - 160, 2).forEach((ln) => {
+      c.fillText(ln, W / 2, y);
+      y += Math.round(fs * 1.12);
+    });
+    y += 10;
+
+    // meta
+    c.font = "600 30px " + B;
+    c.fillStyle = "rgba(255,255,255,.75)";
+    const meta = [tType(f), yearLabel(f), f.studio].filter(Boolean).join("  \u2022  ");
+    c.fillText(wrapText(c, meta, W - 160, 1)[0] || "", W / 2, y);
+    y += 62;
+
+    // bintang + rating
+    const r = Number(f.rating) || 0;
+    if (r > 0) {
+      const R = 32,
+        step = 74;
+      c.font = "800 64px " + D;
+      const nTxt = r.toFixed(1),
+        nW = c.measureText(nTxt).width;
+      c.font = "600 30px " + B;
+      const sW = c.measureText(" / 10").width,
+        starsW = step * 4 + R * 2,
+        total = starsW + 36 + nW + sW,
+        x0 = (W - total) / 2,
+        yc = y + 34;
+      for (let i = 0; i < 5; i++) {
+        const cx = x0 + R + i * step,
+          fr = Math.max(0, Math.min(1, r / 2 - i));
+        starPath(c, cx, yc, R);
+        c.fillStyle = "rgba(255,255,255,.18)";
+        c.fill();
+        if (fr > 0) {
+          c.save();
+          c.beginPath();
+          c.rect(cx - R, yc - R, R * 2 * fr, R * 2);
+          c.clip();
+          starPath(c, cx, yc, R);
+          c.fillStyle = GOLD;
+          c.fill();
+          c.restore();
+        }
+      }
+      c.textAlign = "left";
+      c.fillStyle = GOLD;
+      c.font = "800 64px " + D;
+      c.fillText(nTxt, x0 + starsW + 36, yc - 36);
+      c.fillStyle = "rgba(255,255,255,.65)";
+      c.font = "600 30px " + B;
+      c.fillText(" / 10", x0 + starsW + 36 + nW, yc - 12);
+      c.textAlign = "center";
+      y += 90;
+    }
+
+    // genre (khusus story)
+    const gen = gl(f).slice(0, 3);
+    if (story && gen.length) {
+      c.font = "600 26px " + B;
+      const ws = gen.map((t) => c.measureText(t).width + 44),
+        tot = ws.reduce((a, b) => a + b, 0) + (gen.length - 1) * 14;
+      let gx = (W - tot) / 2;
+      gen.forEach((t, i) => {
+        c.strokeStyle = "rgba(255,255,255,.35)";
+        c.lineWidth = 2;
+        rr(c, gx, y, ws[i], 52, 26);
+        c.stroke();
+        c.fillStyle = "#fff";
+        c.textAlign = "left";
+        c.fillText(t, gx + 22, y + 12);
+        gx += ws[i] + 14;
+      });
+      c.textAlign = "center";
+      y += 52 + 34;
+    }
+
+    // catatan
+    const sepY = H - 150;
+    if (withNote && f.note) {
+      y += 6;
+      const lh = 46,
+        n = Math.min(4, Math.floor((sepY - 30 - y) / lh));
+      if (n >= 1) {
+        c.font = "italic 500 32px " + B;
+        c.fillStyle = "rgba(255,255,255,.88)";
+        const ls = wrapText(c, "\u201c" + f.note.trim() + "\u201d", W - 220, n);
+        ls.forEach((ln) => {
+          c.fillText(ln, W / 2, y);
+          y += lh;
+        });
+      }
+    }
+
+    // pemisah tiket + footer
+    c.strokeStyle = "rgba(255,255,255,.28)";
+    c.lineWidth = 3;
+    c.setLineDash([14, 12]);
+    c.beginPath();
+    c.moveTo(80, sepY);
+    c.lineTo(W - 80, sepY);
+    c.stroke();
+    c.setLineDash([]);
+    c.font = "600 28px " + B;
+    c.fillStyle = "rgba(255,255,255,.7)";
+    c.textAlign = "left";
+    c.fillText(f.date ? "Selesai ditonton \u00b7 " + fmtDate(f.date) : "Karcis Film", 80, sepY + 42);
+    c.textAlign = "right";
+    c.fillStyle = "#fff";
+    c.font = "800 28px " + D;
+    c.fillText("Karcis Film", W - 80, sepY + 42);
+    return { cv: cv, missed: missed };
+  }
+  async function renderShare() {
+    const tok = ++shTok;
+    $("shHint").textContent = "Menyiapkan kartu\u2026";
+    const out = await drawShare(shFilm, shFmt, $("shNote").checked);
+    if (tok !== shTok) return;
+    shCv = out.cv;
+    shCv.className = "share-canvas";
+    shCv.setAttribute("aria-label", "Pratinjau kartu share " + shFilm.title);
+    $("shPrev").replaceChildren(shCv);
+    $("shHint").textContent = out.missed
+      ? "Poster dari tautan tidak bisa disertakan karena diblokir situs asalnya. Unggah file poster lewat tombol Ubah agar tampil di kartu."
+      : "";
+  }
+  function openShare(f) {
+    shFilm = f;
+    $("shPrev").replaceChildren();
+    shCv = null;
+    $("shbg").classList.add("open");
+    $("add").style.display = "none";
+    renderShare();
+  }
+  function closeShare() {
+    shTok++;
+    $("shbg").classList.remove("open");
+    if (!$("bg").classList.contains("open") && !$("sbg").classList.contains("open")) $("add").style.display = "";
+  }
+  function shBlob() {
+    return new Promise((res) => (shCv ? shCv.toBlob(res, "image/png") : res(null)));
+  }
+  function shName() {
+    return (
+      "karcis-film-" +
+      (String(shFilm.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "film") +
+      ".png"
+    );
+  }
+  function downloadBlob(b) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = shName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  $("shClose").onclick = closeShare;
+  $("shbg").addEventListener("click", (e) => {
+    if (e.target === $("shbg")) closeShare();
+  });
+  $("shFmt").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.f === shFmt) return;
+    shFmt = b.dataset.f;
+    document
+      .querySelectorAll("#shFmt button")
+      .forEach((x) => x.setAttribute("aria-pressed", x.dataset.f === shFmt));
+    renderShare();
+  });
+  $("shNote").addEventListener("change", renderShare);
+  $("shSave").onclick = async () => {
+    const b = await shBlob();
+    if (!b) return toast("Kartu belum siap, coba lagi");
+    downloadBlob(b);
+    toast("Kartu diunduh");
+  };
+  $("shShare").onclick = async () => {
+    const b = await shBlob();
+    if (!b) return toast("Kartu belum siap, coba lagi");
+    const file = new File([b], shName(), { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: shFilm.title });
+      } catch (e) {
+        if (e && e.name !== "AbortError") toast("Gagal membagikan kartu");
+      }
+    } else {
+      downloadBlob(b);
+      toast("Perangkat ini belum bisa berbagi langsung, kartu diunduh");
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeStats();
+      closeShare();
+    }
+  });
+
   const fine = matchMedia("(hover:hover) and (pointer:fine)").matches && !reduce;
   let cur = null;
   function flat(c) {
