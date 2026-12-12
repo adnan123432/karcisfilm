@@ -30,6 +30,7 @@
     <button class="tab" role="tab" data-t="watched">Sudah ditonton<i></i></button>
     <button class="tab" role="tab" data-t="plan">Ingin ditonton<i></i></button>
   </div>
+  <div class="category-filter" id="categoryFilter" aria-label="Filter kategori tontonan"></div>
   <div class="chips" id="chips"></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Cari judul, produksi, atau genre" aria-label="Cari film">
@@ -46,6 +47,13 @@
     <h2 id="ft">Tambah film</h2>
     <div class="f">
       <label>Judul<input id="fTitle" maxlength="120" autocomplete="off"></label>
+      <label>Kategori tontonan
+        <select id="fType">
+          <option value="Movie">Film / Movie</option>
+          <option value="Series">Series</option>
+          <option value="Anime">Anime</option>
+        </select>
+      </label>
       <div class="row">
         <label>Tahun terbit<input id="fYear" type="number" min="1888" max="2100" inputmode="numeric"></label>
         <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>

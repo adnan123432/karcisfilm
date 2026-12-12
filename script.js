@@ -11,6 +11,8 @@
   const KEY = "karcis-film-v1",
     PK = "karcis-prefs";
   const LABEL = { watching: "Sedang ditonton", watched: "Sudah ditonton", plan: "Ingin ditonton" };
+  const TYPES = ["Anime", "Series", "Movie"];
+  let typeF = "";
   let fg = [],
     films = [],
     tab = "watching",
@@ -288,6 +290,34 @@ function save() {
           .join("")
       : "";
   }
+  function categoryUI() {
+    const counts = { Anime: 0, Series: 0, Movie: 0 };
+    films.forEach((f) => {
+      const type = TYPES.includes(f.type) ? f.type : "Movie";
+      counts[type]++;
+    });
+
+    const options = [
+      { value: "", label: "Semua" },
+      { value: "Anime", label: "Anime" },
+      { value: "Series", label: "Series" },
+      { value: "Movie", label: "Movie" },
+    ];
+
+    $("categoryFilter").innerHTML =
+      '<span class="category-title">Kategori</span>' +
+      options.map((item) =>
+        '<button type="button" class="category-chip" data-type="' +
+        item.value +
+        '" aria-pressed="' +
+        (typeF === item.value) +
+        '">' +
+        item.label +
+        (item.value ? '<span class="category-count">' + counts[item.value] + '</span>' : '') +
+        '</button>'
+      ).join("");
+  }
+
   function card(f, i) {
     let acts = "";
     if (f.status === "watching")
@@ -330,7 +360,7 @@ function save() {
       '</h3><p class="meta">' +
       (f.studio ? esc(f.studio) : "Produksi belum diisi") +
       "</p>" +
-      '<div class="tags">' +
+      '<div class="tags"><span class="tag type-tag">' + esc(TYPES.includes(f.type) ? f.type : "Movie") + '</span>' +
       gl(f)
         .map((x) => '<span class="tag">' + esc(x) + "</span>")
         .join("") +
@@ -370,12 +400,14 @@ function save() {
     $("n2l").textContent = "Selesai tahun " + y;
     feat();
     chips();
+    categoryUI();
     tabsUI(c);
     const q = $("q").value.trim().toLowerCase(),
       s = $("sort").value;
     const arr = films.filter(
       (f) =>
         f.status === tab &&
+        (!typeF || (TYPES.includes(f.type) ? f.type : "Movie") === typeF) &&
         (!genreF || gl(f).includes(genreF)) &&
         (!q || (f.title + " " + f.studio + " " + gl(f).join(" ")).toLowerCase().includes(q)),
     );
@@ -396,8 +428,8 @@ function save() {
     L.innerHTML = arr.length
       ? arr.map(card).join("")
       : '<li class="empty">' +
-        (q || genreF
-          ? "Tidak ada film yang cocok dengan pencarian atau filter."
+        (q || genreF || typeF
+          ? "Tidak ada tontonan yang cocok dengan pencarian atau filter."
           : "Belum ada film di daftar “" + LABEL[tab] + "”. Tekan Tambah film untuk memulai.") +
         "</li>";
     anim = false;
@@ -490,6 +522,7 @@ function save() {
     editId = f ? f.id : null;
     $("ft").textContent = f ? "Ubah film" : "Tambah film";
     $("fTitle").value = f ? f.title : "";
+    $("fType").value = f && TYPES.includes(f.type) ? f.type : "Movie";
     $("fYear").value = f && f.year ? f.year : "";
     fg = f ? gl(f).slice() : [];
     $("fGenre").value = "";
@@ -657,6 +690,7 @@ function save() {
     }
     const d = {
       title: t,
+      type: $("fType").value,
       year: y || "",
       studio: $("fStudio").value.trim(),
       genre: fg.join(", "),
@@ -688,6 +722,14 @@ function save() {
     if (b) {
       tab = b.dataset.t;
       confirmId = null;
+      anim = true;
+      render();
+    }
+  });
+  $("categoryFilter").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-type]");
+    if (b) {
+      typeF = b.dataset.type;
       anim = true;
       render();
     }

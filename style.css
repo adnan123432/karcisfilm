@@ -1320,3 +1320,64 @@ input[type=range]{
 .footer-credit {
   opacity: .7;
 }
+
+/* Kategori tontonan: Anime, Series, Movie */
+.category-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.category-title {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  margin-right: 3px;
+}
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--glass);
+  color: var(--muted);
+  font: 600 .82rem var(--body);
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s, transform .15s;
+  backdrop-filter: blur(10px);
+}
+.category-chip:active { transform: scale(.96); }
+.category-chip[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 5px 16px rgba(98,71,255,.18);
+}
+.category-count {
+  font-size: .7rem;
+  opacity: .75;
+}
+.type-tag {
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .category-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px 0 8px;
+    margin-top: 10px;
+  }
+  .category-filter::-webkit-scrollbar { display: none; }
+  .category-title { flex-shrink: 0; }
+  .category-chip {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
