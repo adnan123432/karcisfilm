@@ -297,15 +297,16 @@ function save() {
       counts[type]++;
     });
 
+    const total = films.length;
     const options = [
-      { value: "", label: "Semua" },
-      { value: "Anime", label: "Anime" },
-      { value: "Series", label: "Series" },
-      { value: "Movie", label: "Movie" },
+      { value: "", label: "Semua", count: total },
+      { value: "Anime", label: "Anime", count: counts.Anime },
+      { value: "Series", label: "Series", count: counts.Series },
+      { value: "Movie", label: "Movie", count: counts.Movie },
     ];
 
     $("categoryFilter").innerHTML =
-      '<span class="category-title">Kategori</span>' +
+      '<span class="category-title">Jelajahi koleksi <small>Pilih jenis tontonan</small></span>' +
       options.map((item) =>
         '<button type="button" class="category-chip" data-type="' +
         item.value +
@@ -313,7 +314,7 @@ function save() {
         (typeF === item.value) +
         '">' +
         item.label +
-        (item.value ? '<span class="category-count">' + counts[item.value] + '</span>' : '') +
+        '<span class="category-count">' + item.count + '</span>' +
         '</button>'
       ).join("");
   }

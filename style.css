@@ -1381,3 +1381,130 @@ input[type=range]{
     font-size: 11px;
   }
 }
+
+
+/* ===== Kategori tontonan: compact cinematic selector ===== */
+.category-filter {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.15fr) repeat(4, minmax(90px, 1fr));
+  align-items: stretch;
+  gap: 10px;
+  margin: 22px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--glass);
+  box-shadow: 0 8px 24px rgba(34, 24, 92, .045);
+  backdrop-filter: blur(14px);
+}
+.category-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0 8px;
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+.category-title small {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.category-chip {
+  position: relative;
+  min-height: 48px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 .82rem var(--body);
+  transition: .2s ease;
+}
+.category-chip::before {
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  margin-right: auto;
+  border-radius: 8px;
+  background: rgba(120, 105, 190, .10);
+  font-size: 13px;
+}
+.category-chip[data-type=""]::before { content: "▦"; }
+.category-chip[data-type="Anime"]::before { content: "✦"; }
+.category-chip[data-type="Series"]::before { content: "▣"; }
+.category-chip[data-type="Movie"]::before { content: "▶"; }
+.category-chip:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.category-chip[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent), #8b68ff);
+  border-color: transparent;
+  box-shadow: 0 7px 18px rgba(98, 71, 255, .22);
+}
+.category-chip[aria-pressed="true"]::before {
+  color: var(--accent);
+  background: rgba(255,255,255,.92);
+}
+.category-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(120, 105, 190, .10);
+  color: inherit;
+  font-size: .7rem;
+  font-weight: 800;
+  opacity: .9;
+}
+.category-chip[aria-pressed="true"] .category-count {
+  color: var(--accent-ink);
+  background: rgba(255,255,255,.2);
+}
+.type-tag {
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: rgba(98, 71, 255, .09);
+  font-size: .68rem;
+}
+@media (max-width: 760px) {
+  .category-filter {
+    grid-template-columns: repeat(4, minmax(92px, 1fr));
+    gap: 7px;
+    overflow-x: auto;
+    padding: 10px;
+    scrollbar-width: none;
+  }
+  .category-filter::-webkit-scrollbar { display: none; }
+  .category-title {
+    grid-column: 1 / -1;
+    padding: 0 2px 3px;
+  }
+  .category-chip {
+    min-width: 92px;
+    min-height: 44px;
+    padding: 8px 9px;
+    font-size: .76rem;
+  }
+}
+@media (max-width: 390px) {
+  .category-filter {
+    grid-template-columns: repeat(4, minmax(84px, 1fr));
+    margin-top: 16px;
+  }
+  .category-chip { min-width: 84px; }
+}
