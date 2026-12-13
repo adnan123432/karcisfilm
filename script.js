@@ -2011,6 +2011,69 @@ function save() {
 
 
   /* ============ ISI OTOMATIS (TMDB / JIKAN) ============ */
+  const AL_QUERY =
+    "query($q:String){Page(perPage:6){media(search:$q,type:ANIME,isAdult:false,sort:[SEARCH_MATCH,POPULARITY_DESC]){id title{romaji english}format status startDate{year}endDate{year}seasonYear episodes duration genres studios(isMain:true){nodes{name}}coverImage{large medium}}}}";
+  const AL_FORMAT = { MOVIE: "Movie", TV: "TV", TV_SHORT: "Short", OVA: "OVA", ONA: "ONA", SPECIAL: "Special", MUSIC: "Music" };
+  function srcName(s) {
+    return s === "tmdb" ? "TMDB" : s === "anilist" ? "AniList" : "MyAnimeList";
+  }
+  function mapAniList(j) {
+    const ms = (((j || {}).data || {}).Page || {}).media || [];
+    return ms.map((x) => {
+      const film = x.format === "MOVIE",
+        ongoing = !film && (x.status === "RELEASING" || x.status === "HIATUS"),
+        finished = x.status === "FINISHED" || x.status === "CANCELLED",
+        from = (x.startDate && x.startDate.year) || x.seasonYear || null,
+        to = (x.endDate && x.endDate.year) || null,
+        cv = x.coverImage || {};
+      return {
+        src: "anilist",
+        kind: "anime",
+        id: x.id,
+        title: (x.title && (x.title.english || x.title.romaji)) || "",
+        type: "Anime",
+        sub: AL_FORMAT[x.format] || "",
+        year: from,
+        yearEnd: !film && finished && to ? to : null,
+        ongoing,
+        genres: (x.genres || []).slice(0, 6),
+        studio: (x.studios && x.studios.nodes && x.studios.nodes[0] && x.studios.nodes[0].name) || "",
+        poster: cv.large || cv.medium || "",
+        thumb: cv.medium || cv.large || "",
+        episodes: x.episodes || null,
+        runtime: x.duration || null,
+      };
+    });
+  }
+  // Anime dicari langsung dari browser ke AniList (cepat, tanpa key, tidak lewat server)
+  async function anilistDirect(q, sig) {
+    const ctl = new AbortController();
+    let timedOut = false;
+    const t = setTimeout(() => {
+      timedOut = true;
+      ctl.abort();
+    }, 6000);
+    const onAbort = () => ctl.abort();
+    sig.addEventListener("abort", onAbort);
+    try {
+      const r = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query: AL_QUERY, variables: { q } }),
+        signal: ctl.signal,
+      });
+      if (!r.ok) throw new Error("AniList " + r.status);
+      const j = await r.json();
+      if (j.errors) throw new Error("AniList error");
+      return mapAniList(j);
+    } catch (e) {
+      if (timedOut) throw new Error("AniList timeout");
+      throw e;
+    } finally {
+      clearTimeout(t);
+      sig.removeEventListener("abort", onAbort);
+    }
+  }
   function acClose() {
     clearTimeout(acTimer);
     if (acCtl) acCtl.abort();
@@ -2033,7 +2096,7 @@ function save() {
           return (
             '<li class="ac-it" role="option" data-i="' + i + '">' +
             (r.thumb ? '<img src="' + esc(r.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ac-ph"></span>') +
-            '<span class="ac-tx"><b>' + esc(r.title) + "</b><small>" + esc(meta) + (r.src === "jikan" ? " \u00b7 MAL" : " \u00b7 TMDB") + "</small></span></li>"
+            '<span class="ac-tx"><b>' + esc(r.title) + "</b><small>" + esc(meta) + " \u00b7 " + srcName(r.src) + "</small></span></li>"
           );
         })
         .join("");
@@ -2059,7 +2122,7 @@ function save() {
       let note = "";
       if (tmWarn === "key") note = "Film & series belum aktif: kunci TMDB belum diatur dengan benar di Vercel.";
       else if (tmWarn === "err") note = "Film & series sedang tidak tersedia.";
-      else if (anFail) note = "Anime sementara tidak tersedia (sumber lambat). Coba lagi sebentar lagi.";
+      else if (anFail) note = "Anime sementara tidak tersedia. Coba lagi sebentar lagi.";
       else if (an === null && tm !== null) note = "Mencari anime\u2026";
       else if (pending && !items.length) note = "Mencari\u2026";
       if (!pending && !items.length && !note) note = "Tidak ada hasil. Isi data secara manual saja.";
@@ -2085,7 +2148,15 @@ function save() {
         draw();
       },
     );
-    const pA = get("anime").then(
+    const getAnime = async () => {
+      try {
+        return { results: await anilistDirect(q, sig), warnings: [] };
+      } catch (e) {
+        if (e && e.name === "AbortError" && sig.aborted) throw e;
+      }
+      return get("anime"); // cadangan lewat server (AniList lalu Jikan)
+    };
+    const pA = getAnime().then(
       (j) => {
         an = j.results || [];
         anFail = (j.warnings || []).length > 0;
@@ -2094,7 +2165,7 @@ function save() {
       (e) => {
         if (e && e.name === "AbortError") return;
         an = [];
-        broken = true;
+        anFail = true;
         draw();
       },
     );
@@ -2150,7 +2221,7 @@ function save() {
     }
     d.ext = r.src + ":" + r.kind + ":" + r.id;
     fillFromResult(d);
-    $("acMsg").textContent = "Data terisi dari " + (r.src === "tmdb" ? "TMDB" : "MyAnimeList") + ". Periksa lagi sebelum menyimpan.";
+    $("acMsg").textContent = "Data terisi dari " + srcName(r.src) + ". Periksa lagi sebelum menyimpan.";
   }
   $("fTitle").addEventListener("input", () => {
     clearTimeout(acTimer);
