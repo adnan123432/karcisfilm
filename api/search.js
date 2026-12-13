@@ -1,6 +1,6 @@
 // Vercel Serverless Function: cari & ambil detail film/series/anime.
 //   Film & series : TMDB  (butuh API key, simpan di Environment Variables Vercel)
-//   Anime         : Jikan (MyAnimeList, tanpa key)
+//   Anime         : AniList (utama, tanpa key), Jikan/MyAnimeList (cadangan)
 //
 //   GET /api/search?q=judul               -> daftar hasil dari TMDB + Jikan
 //   GET /api/search?src=movie|tv&id=123   -> detail satu judul TMDB (studio, tahun selesai, dll.)
@@ -85,6 +85,56 @@ async function searchTmdb(q) {
     }));
 }
 
+const AL_QUERY =
+  "query($q:String){Page(perPage:6){media(search:$q,type:ANIME,isAdult:false,sort:[SEARCH_MATCH,POPULARITY_DESC]){id title{romaji english}format status startDate{year}endDate{year}seasonYear episodes duration genres studios(isMain:true){nodes{name}}coverImage{large medium}}}}";
+const AL_FORMAT = { MOVIE: "Movie", TV: "TV", TV_SHORT: "Short", OVA: "OVA", ONA: "ONA", SPECIAL: "Special", MUSIC: "Music" };
+
+function mapAniList(j) {
+  const ms = (((j || {}).data || {}).Page || {}).media || [];
+  return ms.map((x) => {
+    const film = x.format === "MOVIE",
+      ongoing = !film && (x.status === "RELEASING" || x.status === "HIATUS"),
+      finished = x.status === "FINISHED" || x.status === "CANCELLED",
+      from = (x.startDate && x.startDate.year) || x.seasonYear || null,
+      to = (x.endDate && x.endDate.year) || null,
+      cv = x.coverImage || {};
+    return {
+      src: "anilist",
+      kind: "anime",
+      id: x.id,
+      title: (x.title && (x.title.english || x.title.romaji)) || "",
+      type: "Anime",
+      sub: AL_FORMAT[x.format] || "",
+      year: from,
+      yearEnd: !film && finished && to ? to : null,
+      ongoing,
+      genres: mapGenres(x.genres || []),
+      studio: (x.studios && x.studios.nodes && x.studios.nodes[0] && x.studios.nodes[0].name) || "",
+      poster: cv.large || cv.medium || "",
+      thumb: cv.medium || cv.large || "",
+      episodes: x.episodes || null,
+      runtime: x.duration || null,
+    };
+  });
+}
+
+async function searchAniList(q, budget) {
+  try {
+    const r = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ query: AL_QUERY, variables: { q } }),
+      signal: AbortSignal.timeout(budget),
+    });
+    if (!r.ok) throw new Error("AniList HTTP " + r.status);
+    const j = await r.json();
+    if (j.errors) throw new Error("AniList error");
+    return mapAniList(j);
+  } catch (e) {
+    throw e && e.name === "TimeoutError" ? new Error("AniList timeout") : e;
+  }
+}
+
 function mapJikan(j) {
   return (j.data || []).map((x) => {
     const p = (x.aired && x.aired.prop) || {},
@@ -132,6 +182,25 @@ async function searchJikan(q, budget) {
     await new Promise((res) => setTimeout(res, 600));
   }
   throw last || new Error("Jikan timeout");
+}
+
+async function searchAnime(q, budget) {
+  const t0 = Date.now(),
+    errs = [];
+  try {
+    return await searchAniList(q, Math.round(budget * 0.55));
+  } catch (e) {
+    errs.push((e && e.message) || "AniList error");
+  }
+  const left = budget - (Date.now() - t0);
+  if (left >= 1200) {
+    try {
+      return await searchJikan(q, left);
+    } catch (e) {
+      errs.push((e && e.message) || "Jikan error");
+    }
+  }
+  throw new Error(errs.join("; "));
 }
 
 async function detailTmdb(kind, id) {
@@ -193,19 +262,19 @@ module.exports = async (req, res) => {
     }
     if (part === "anime") {
       try {
-        return send(res, 200, { results: await searchJikan(q, 8500), warnings: [] }, true);
+        return send(res, 200, { results: await searchAnime(q, 8500), warnings: [] }, true);
       } catch (e) {
-        return send(res, 200, { results: [], warnings: ["jikan_error"], detail: { jikan: (e && e.message) || "error" } });
+        return send(res, 200, { results: [], warnings: ["anime_error"], detail: { anime: (e && e.message) || "error" } });
       }
     }
     // Mode gabungan (tanpa parameter s): tetap tersedia
-    const [t, a] = await Promise.allSettled([searchTmdb(q), searchJikan(q, 4000)]);
+    const [t, a] = await Promise.allSettled([searchTmdb(q), searchAnime(q, 4000)]);
     const warnings = [];
     if (t.status === "rejected") warnings.push(tmdbWarn(t.reason));
     const detail = {};
     if (a.status === "rejected") {
-      warnings.push("jikan_error");
-      detail.jikan = (a.reason && a.reason.message) || "error";
+      warnings.push("anime_error");
+      detail.anime = (a.reason && a.reason.message) || "error";
     }
     if (t.status === "rejected") detail.tmdb = (t.reason && t.reason.message) || "error";
     if (t.status === "rejected" && a.status === "rejected") return send(res, 502, { error: "Layanan data film tidak bisa dihubungi", warnings, detail });
