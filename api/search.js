@@ -112,13 +112,16 @@ function mapJikan(j) {
   });
 }
 
-async function searchJikan(q) {
+async function searchJikan(q, budget) {
   const url = "https://api.jikan.moe/v4/anime?" + new URLSearchParams({ q, limit: "6", sfw: "true" });
   const headers = { accept: "application/json", "user-agent": "KarcisFilm/1.0 (+https://karcis-film.vercel.app)" };
+  const t0 = Date.now();
   let last;
   for (let i = 0; i < 2; i++) {
+    const left = budget - (Date.now() - t0);
+    if (left < 1200) break;
     try {
-      const r = await fetch(url, { headers, signal: AbortSignal.timeout(4000) });
+      const r = await fetch(url, { headers, signal: AbortSignal.timeout(left) });
       if (r.ok) return mapJikan(await r.json());
       last = new Error("Jikan HTTP " + r.status);
       if (r.status !== 429 && r.status < 500) break; // bukan gangguan sementara: jangan diulang
@@ -128,7 +131,7 @@ async function searchJikan(q) {
     }
     await new Promise((res) => setTimeout(res, 600));
   }
-  throw last;
+  throw last || new Error("Jikan timeout");
 }
 
 async function detailTmdb(kind, id) {
@@ -178,9 +181,27 @@ module.exports = async (req, res) => {
     // pencarian
     const q = String(query.q || "").trim().slice(0, 100);
     if (q.length < 2) return send(res, 200, { results: [], warnings: [] });
-    const [t, a] = await Promise.allSettled([searchTmdb(q), searchJikan(q)]);
+    const part = String(query.s || "");
+    const tmdbWarn = (e) => (e && e.code === "no_key" ? "tmdb_no_key" : e && e.code === "bad_key" ? "tmdb_bad_key" : "tmdb_error");
+    // Mode terpisah: film/series dan anime dicari lewat permintaan sendiri-sendiri
+    if (part === "tmdb") {
+      try {
+        return send(res, 200, { results: await searchTmdb(q), warnings: [] }, true);
+      } catch (e) {
+        return send(res, 200, { results: [], warnings: [tmdbWarn(e)], detail: { tmdb: (e && e.message) || "error" } });
+      }
+    }
+    if (part === "anime") {
+      try {
+        return send(res, 200, { results: await searchJikan(q, 8500), warnings: [] }, true);
+      } catch (e) {
+        return send(res, 200, { results: [], warnings: ["jikan_error"], detail: { jikan: (e && e.message) || "error" } });
+      }
+    }
+    // Mode gabungan (tanpa parameter s): tetap tersedia
+    const [t, a] = await Promise.allSettled([searchTmdb(q), searchJikan(q, 4000)]);
     const warnings = [];
-    if (t.status === "rejected") warnings.push(t.reason && t.reason.code === "no_key" ? "tmdb_no_key" : t.reason && t.reason.code === "bad_key" ? "tmdb_bad_key" : "tmdb_error");
+    if (t.status === "rejected") warnings.push(tmdbWarn(t.reason));
     const detail = {};
     if (a.status === "rejected") {
       warnings.push("jikan_error");
