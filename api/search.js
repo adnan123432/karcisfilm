@@ -85,11 +85,7 @@ async function searchTmdb(q) {
     }));
 }
 
-async function searchJikan(q) {
-  const url = "https://api.jikan.moe/v4/anime?" + new URLSearchParams({ q, limit: "6", sfw: "true" });
-  const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error("Jikan " + r.status);
-  const j = await r.json();
+function mapJikan(j) {
   return (j.data || []).map((x) => {
     const p = (x.aired && x.aired.prop) || {},
       from = (p.from && p.from.year) || x.year || null,
@@ -114,6 +110,25 @@ async function searchJikan(q) {
       runtime: film ? parseDuration(x.duration) : null,
     };
   });
+}
+
+async function searchJikan(q) {
+  const url = "https://api.jikan.moe/v4/anime?" + new URLSearchParams({ q, limit: "6", sfw: "true" });
+  const headers = { accept: "application/json", "user-agent": "KarcisFilm/1.0 (+https://karcis-film.vercel.app)" };
+  let last;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(url, { headers, signal: AbortSignal.timeout(4000) });
+      if (r.ok) return mapJikan(await r.json());
+      last = new Error("Jikan HTTP " + r.status);
+      if (r.status !== 429 && r.status < 500) break; // bukan gangguan sementara: jangan diulang
+    } catch (e) {
+      last = new Error("Jikan " + (e && e.name === "TimeoutError" ? "timeout" : (e && e.message) || "error"));
+      break;
+    }
+    await new Promise((res) => setTimeout(res, 600));
+  }
+  throw last;
 }
 
 async function detailTmdb(kind, id) {
@@ -166,13 +181,18 @@ module.exports = async (req, res) => {
     const [t, a] = await Promise.allSettled([searchTmdb(q), searchJikan(q)]);
     const warnings = [];
     if (t.status === "rejected") warnings.push(t.reason && t.reason.code === "no_key" ? "tmdb_no_key" : t.reason && t.reason.code === "bad_key" ? "tmdb_bad_key" : "tmdb_error");
-    if (a.status === "rejected") warnings.push("jikan_error");
-    if (t.status === "rejected" && a.status === "rejected") return send(res, 502, { error: "Layanan data film tidak bisa dihubungi", warnings });
+    const detail = {};
+    if (a.status === "rejected") {
+      warnings.push("jikan_error");
+      detail.jikan = (a.reason && a.reason.message) || "error";
+    }
+    if (t.status === "rejected") detail.tmdb = (t.reason && t.reason.message) || "error";
+    if (t.status === "rejected" && a.status === "rejected") return send(res, 502, { error: "Layanan data film tidak bisa dihubungi", warnings, detail });
     const tm = t.status === "fulfilled" ? t.value : [],
       an = a.status === "fulfilled" ? a.value : [];
     // urutan: kategori yang lebih relevan dulu; sederhana: TMDB 4 teratas, lalu anime, lalu sisanya
     const results = tm.slice(0, 4).concat(an.slice(0, 4), tm.slice(4), an.slice(4)).slice(0, 8);
-    return send(res, 200, { results, warnings }, warnings.length === 0);
+    return send(res, 200, warnings.length ? { results, warnings, detail } : { results, warnings }, warnings.length === 0);
   } catch (e) {
     const code = e && e.code === "no_key" ? 503 : 502;
     return send(res, code, { error: e && e.code === "no_key" ? "TMDB_API_KEY belum diatur" : "Gagal mengambil data" });
