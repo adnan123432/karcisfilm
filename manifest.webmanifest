@@ -1,0 +1,27 @@
+{
+  "name": "Karcis Film",
+  "short_name": "Karcis",
+  "description": "Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0919",
+  "theme_color": "#14102e",
+  "lang": "id",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tambah film",
+      "short_name": "Tambah",
+      "description": "Catat film atau series baru",
+      "url": "/?action=add",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

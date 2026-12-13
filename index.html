@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#14102e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Karcis Film">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Karcis Film">
 <meta property="og:locale" content="id_ID">
@@ -51,6 +56,11 @@
   <button class="stats-link" id="openColl" type="button">
     <span class="sl-ic alt" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
     <span class="sl-tx"><b>Koleksi publik</b><small>Bagikan daftar tontonanmu lewat satu link</small></span>
+    <span class="sl-ar" aria-hidden="true">&rarr;</span>
+  </button>
+  <button class="stats-link" id="installApp" type="button" hidden>
+    <span class="sl-ic alt2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span>
+    <span class="sl-tx"><b>Pasang aplikasi</b><small id="installSub">Buka lebih cepat langsung dari layar utama</small></span>
     <span class="sl-ar" aria-hidden="true">&rarr;</span>
   </button>
   </div>

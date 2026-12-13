@@ -9,6 +9,10 @@
 
   let currentUser = null;
   let viewOnly = false,
+    offline = false,
+    offlineUid = null,
+    syncedSnap = null,
+    needPublicSync = false,
     pub = null,
     pubTimer = null,
     autoMeta = null,
@@ -159,41 +163,128 @@
     ];
   }
   
+// ---- Perubahan offline: simpan di perangkat, gabungkan saat online ----
+function pendKey(uid) {
+  return "karcis-pending-" + uid;
+}
+function readPending(uid) {
+  try {
+    const r = localStorage.getItem(pendKey(uid));
+    return r ? JSON.parse(r) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function markPending() {
+  const uid = currentUser ? currentUser.id : offlineUid;
+  if (!uid) return;
+  try {
+    // simpan kondisi terakhir yang sudah sinkron sebagai pembanding (hanya sekali)
+    if (!localStorage.getItem(pendKey(uid)))
+      localStorage.setItem(pendKey(uid), JSON.stringify({ base: syncedSnap ? JSON.parse(syncedSnap) : [], at: Date.now() }));
+  } catch (e) {}
+  document.body.classList.add("has-pending");
+}
+function clearPending(uid) {
+  try {
+    localStorage.removeItem(pendKey(uid));
+  } catch (e) {}
+  document.body.classList.remove("has-pending");
+}
+// Gabung tiga arah per ID: base (terakhir sinkron), local (perubahan di perangkat ini), cloud (kondisi server)
+function mergeFilms(base, local, cloud) {
+  const idx = (a) => {
+    const m = new Map();
+    (Array.isArray(a) ? a : []).forEach((f) => m.set(f.id, f));
+    return m;
+  };
+  const B = idx(base),
+    L = idx(local),
+    C = idx(cloud),
+    same = (x, y) => JSON.stringify(x) === JSON.stringify(y),
+    out = [],
+    ids = Array.from(L.keys()).concat(Array.from(C.keys()).filter((k) => !L.has(k)));
+  ids.forEach((id) => {
+    const b = B.get(id),
+      l = L.get(id),
+      c = C.get(id);
+    if (l) {
+      if (!b || !same(l, b)) out.push(l); // baru dibuat / diubah di perangkat ini: versi perangkat menang
+      else if (c) out.push(c); // tidak diubah di sini: ikut versi server
+      // tidak ada di server (dihapus dari perangkat lain): ikut terhapus
+    } else if (c) {
+      if (b && same(b, c)) return; // dihapus di sini, server tidak berubah: tetap terhapus
+      out.push(c); // baru dari perangkat lain, atau diubah di sana: pertahankan (hindari kehilangan data)
+    }
+  });
+  return out;
+}
+async function syncPending(uid, cloud, local) {
+  const pend = readPending(uid);
+  if (!pend) return null;
+  const merged = mergeFilms(pend.base, local, cloud);
+  let error;
+  try {
+    ({ error } = await supabase.from("film_library").upsert({ user_id: uid, films: merged }));
+  } catch (e) {
+    error = e;
+  }
+  if (error) return { ok: false };
+  clearPending(uid);
+  syncedSnap = JSON.stringify(merged);
+  try {
+    localStorage.setItem(KEY + "-" + uid, JSON.stringify(merged));
+  } catch (e) {}
+  needPublicSync = true;
+  return { ok: true, films: merged };
+}
+async function retrySync() {
+  if (!currentUser || !readPending(currentUser.id)) return;
+  const { data, error } = await supabase.from("film_library").select("films").eq("user_id", currentUser.id).maybeSingle();
+  if (error) return;
+  const r = await syncPending(currentUser.id, Array.isArray(data && data.films) ? data.films : [], films);
+  if (r && r.ok) {
+    films = r.films;
+    render();
+    syncPublic();
+    toast("Perubahan offline disinkronkan");
+  }
+}
+
 async function saveCloud() {
+  if (offline) {
+    markPending();
+    setTimeout(() => toast("Tersimpan di perangkat. Akan disinkronkan saat online."), 700);
+    return;
+  }
   if (!currentUser) return;
 
-  const { error } = await supabase
-    .from("film_library")
-    .upsert({
-      user_id: currentUser.id,
-      films: films
-    });
+  let error;
+  try {
+    ({ error } = await supabase.from("film_library").upsert({ user_id: currentUser.id, films: films }));
+  } catch (e) {
+    error = e;
+  }
 
   if (error) {
-    console.error(error);
-    toast("Gagal menyimpan ke database: " + error.message);
+    if (isNetErr(error)) {
+      markPending();
+      toast("Belum ada koneksi. Perubahan tersimpan di perangkat dan disinkronkan nanti.");
+    } else {
+      console.error(error);
+      toast("Gagal menyimpan ke database: " + error.message);
+    }
   } else {
+    clearPending(currentUser.id);
+    syncedSnap = JSON.stringify(films);
     syncPublic();
   }
 }
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(films));
-  } catch (e) {
-    console.error(e);
-  }
-
-  saveCloud();
-}
-function save() {
-  try {
-    if (currentUser) {
-      localStorage.setItem(
-        KEY + "-" + currentUser.id,
-        JSON.stringify(films)
-      );
-    }
+    const uid = currentUser ? currentUser.id : offlineUid;
+    if (uid) localStorage.setItem(KEY + "-" + uid, JSON.stringify(films));
   } catch (e) {
     console.error(e);
   }
@@ -1849,6 +1940,10 @@ function save() {
       .eq("user_id", currentUser.id)
       .maybeSingle();
     if (!error && data) pub = { slug: data.slug, title: data.title, notes: !!data.show_notes };
+    if (needPublicSync) {
+      needPublicSync = false;
+      syncPublic();
+    }
   }
   function syncPublic() {
     if (!pub || !currentUser) return;
@@ -1998,7 +2093,8 @@ function save() {
     const row = Array.isArray(data) ? data[0] : data;
     if (error || !row) {
       films = [];
-      $("hello").textContent = "Koleksi tidak ditemukan atau link sudah dimatikan.";
+      $("hello").textContent =
+        navigator.onLine === false ? "Tidak ada koneksi internet." : "Koleksi tidak ditemukan atau link sudah dimatikan.";
       render();
       return;
     }
@@ -2118,7 +2214,8 @@ function save() {
       if (seq !== acSeq) return;
       const items = (tm || []).slice(0, 4).concat((an || []).slice(0, 4), (tm || []).slice(4), (an || []).slice(4)).slice(0, 8),
         pending = tm === null || an === null;
-      if (broken && !items.length) return acRender([], "Pencarian otomatis belum tersedia. Isi data secara manual.");
+      if (broken && !items.length)
+        return acRender([], navigator.onLine === false ? "Sedang offline. Isi data secara manual." : "Pencarian otomatis belum tersedia. Isi data secara manual.");
       let note = "";
       if (tmWarn === "key") note = "Film & series belum aktif: kunci TMDB belum diatur dengan benar di Vercel.";
       else if (tmWarn === "err") note = "Film & series sedang tidak tersedia.";
@@ -2255,6 +2352,79 @@ function save() {
     if (!$("acBox").hidden && !e.target.closest(".acwrap")) acClose();
   });
 
+
+  /* ============ PWA: OFFLINE, PASANG, SERVICE WORKER ============ */
+  function isNetErr(e) {
+    return !!e && /failed to fetch|network|load failed|fetch/i.test((e.message || "") + " " + (e.name || ""));
+  }
+  // Mode offline: hanya melihat salinan koleksi terakhir yang tersimpan di perangkat.
+  function enterOffline(uid) {
+    let id = uid,
+      raw = null;
+    try {
+      id = id || localStorage.getItem("karcis-last-user");
+      raw = id && localStorage.getItem(KEY + "-" + id);
+    } catch (e) {}
+    if (!raw) return false;
+    let list;
+    try {
+      list = JSON.parse(raw);
+    } catch (e) {
+      return false;
+    }
+    if (!Array.isArray(list)) return false;
+    films = list;
+    offline = true;
+    offlineUid = id;
+    if (!readPending(id)) syncedSnap = raw; // salinan ini = kondisi terakhir yang sudah sinkron
+    document.body.classList.toggle("has-pending", !!readPending(id));
+    currentUser = null; // tanpa pengguna aktif: tidak ada yang ditulis ke database
+    document.body.classList.add("offline");
+    $("authGate").style.display = "none";
+    render();
+    toast("Mode offline: perubahan disimpan di perangkat");
+    return true;
+  }
+  addEventListener("online", () => {
+    if (offline) location.reload();
+    else retrySync();
+  });
+
+  let deferredInstall = null;
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    if (!isStandalone()) $("installApp").hidden = false;
+  });
+  addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    $("installApp").hidden = true;
+    toast("Aplikasi terpasang");
+  });
+  $("installApp").onclick = async () => {
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      try {
+        await deferredInstall.userChoice;
+      } catch (e) {}
+      deferredInstall = null;
+      $("installApp").hidden = true;
+    } else if (isIOS()) {
+      toast("Ketuk Bagikan, lalu Tambah ke Layar Utama");
+    }
+  };
+  if (isIOS() && !isStandalone()) {
+    $("installSub").textContent = "Ketuk Bagikan, lalu Tambah ke Layar Utama";
+    $("installApp").hidden = false;
+  }
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
   const fine = matchMedia("(hover:hover) and (pointer:fine)").matches && !reduce;
   let cur = null;
   function flat(c) {
@@ -2308,9 +2478,10 @@ async function enterApp(user) {
     .maybeSingle();
 
   if (error) {
+    currentUser = null;
+    if (isNetErr(error) && enterOffline(user.id)) return;
     $("authMessage").textContent =
       "Gagal mengambil data: " + error.message;
-    currentUser = null;
     return;
   }
 
@@ -2333,15 +2504,43 @@ async function enterApp(user) {
     }
   }
 
+  // Ada perubahan yang dibuat saat offline? Gabungkan dengan data server, jangan menimpanya.
+  if (readPending(user.id)) {
+    let local = null;
+    try {
+      local = JSON.parse(localStorage.getItem(KEY + "-" + user.id) || "null");
+    } catch (e) {}
+    if (Array.isArray(local)) {
+      const r = await syncPending(user.id, films, local);
+      if (r && r.ok) {
+        films = r.films;
+        toast("Perubahan offline disinkronkan");
+      } else {
+        films = local; // gagal sinkron: tampilkan data perangkat, perubahan tetap menunggu
+        toast("Perubahan offline belum tersinkron. Akan dicoba lagi.");
+      }
+    } else clearPending(user.id);
+  }
+  if (!readPending(user.id)) syncedSnap = JSON.stringify(films);
+  document.body.classList.toggle("has-pending", !!readPending(user.id));
+
   // Simpan cache terpisah berdasarkan ID akun.
   localStorage.setItem(
     KEY + "-" + user.id,
     JSON.stringify(films)
   );
 
+  try {
+    localStorage.setItem("karcis-last-user", user.id);
+  } catch (e) {}
+
   $("authGate").style.display = "none";
   render();
   loadPub();
+  if (new URLSearchParams(location.search).get("action") === "add") {
+    history.replaceState(null, "", location.pathname);
+    openForm();
+  }
 }
 
 
@@ -2424,18 +2623,29 @@ $("authSignup").onclick = async () => {
       return;
     }
 
+    try {
+      localStorage.removeItem("karcis-last-user");
+    } catch (e) {}
     location.reload();
   };
 
   async function startApp() {
-    const { data, error } = await supabase.auth.getSession();
+    if (navigator.onLine === false && enterOffline()) return;
+    let r;
+    try {
+      r = await supabase.auth.getSession();
+    } catch (e) {
+      r = { data: {}, error: e };
+    }
+    const { data, error } = r;
 
     if (error) {
+      if ((navigator.onLine === false || isNetErr(error)) && enterOffline()) return;
       $("authMessage").textContent = error.message;
       return;
     }
 
-    if (data.session) {
+    if (data && data.session) {
       await enterApp(data.session.user);
     }
   }

@@ -1612,3 +1612,15 @@ body.viewer .featured .acts button{display:none}
 .ac-tx b{font:700 .92rem var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac-tx small{font-size:.76rem;color:var(--muted)}
 .ac-note{padding:10px 12px;font-size:.82rem;color:var(--muted)}
+
+
+/* ---- PWA: kartu pasang & mode offline ---- */
+.stats-link[hidden]{display:none}
+#installApp{grid-column:1/-1}
+.sl-ic.alt2{background:linear-gradient(135deg,var(--star),var(--accent2))}
+@media (display-mode:standalone){#installApp{display:none!important}}
+body.viewer #installApp{display:none!important}
+body.offline #openColl,body.offline #logout,body.offline #installApp{display:none!important}
+body.offline .brand p::after{content:" \00b7  Offline";font-weight:700;color:var(--star)}
+body.has-pending:not(.offline) .brand p::after{content:" \00b7  Belum tersinkron";font-weight:700;color:var(--star)}
+body.offline.has-pending .brand p::after{content:" \00b7  Offline \00b7  belum tersinkron"}
