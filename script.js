@@ -2044,23 +2044,61 @@ function save() {
     const seq = ++acSeq;
     if (acCtl) acCtl.abort();
     acCtl = new AbortController();
-    acRender([], "Mencari\u2026");
-    try {
-      const r = await fetch("/api/search?q=" + encodeURIComponent(q), { signal: acCtl.signal });
+    const sig = acCtl.signal,
+      enc = encodeURIComponent(q);
+    let tm = null,
+      an = null,
+      tmWarn = "",
+      anFail = false,
+      broken = false;
+    const draw = () => {
+      if (seq !== acSeq) return;
+      const items = (tm || []).slice(0, 4).concat((an || []).slice(0, 4), (tm || []).slice(4), (an || []).slice(4)).slice(0, 8),
+        pending = tm === null || an === null;
+      if (broken && !items.length) return acRender([], "Pencarian otomatis belum tersedia. Isi data secara manual.");
+      let note = "";
+      if (tmWarn === "key") note = "Film & series belum aktif: kunci TMDB belum diatur dengan benar di Vercel.";
+      else if (tmWarn === "err") note = "Film & series sedang tidak tersedia.";
+      else if (anFail) note = "Anime sementara tidak tersedia (sumber lambat). Coba lagi sebentar lagi.";
+      else if (an === null && tm !== null) note = "Mencari anime\u2026";
+      else if (pending && !items.length) note = "Mencari\u2026";
+      if (!pending && !items.length && !note) note = "Tidak ada hasil. Isi data secara manual saja.";
+      acRender(items, note);
+    };
+    const get = async (part) => {
+      const r = await fetch("/api/search?q=" + enc + "&s=" + part, { signal: sig });
       if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("unavailable");
-      const j = await r.json();
-      if (seq !== acSeq) return;
-      const w = j.warnings || [],
-        warn = w.indexOf("tmdb_no_key") >= 0 || w.indexOf("tmdb_bad_key") >= 0
-          ? "Film & series belum aktif: kunci TMDB belum diatur dengan benar di Vercel."
-          : w.indexOf("tmdb_error") >= 0 ? "Sebagian hasil (film & series) sedang tidak tersedia." : "";
-      if (!(j.results || []).length) acRender([], warn || "Tidak ada hasil. Isi data secara manual saja.");
-      else acRender(j.results, warn);
-    } catch (e) {
-      if (e && e.name === "AbortError") return;
-      if (seq !== acSeq) return;
-      acRender([], "Pencarian otomatis belum tersedia. Isi data secara manual.");
-    }
+      return r.json();
+    };
+    draw();
+    const pT = get("tmdb").then(
+      (j) => {
+        tm = j.results || [];
+        const w = j.warnings || [];
+        tmWarn = w.indexOf("tmdb_no_key") >= 0 || w.indexOf("tmdb_bad_key") >= 0 ? "key" : w.length ? "err" : "";
+        draw();
+      },
+      (e) => {
+        if (e && e.name === "AbortError") return;
+        tm = [];
+        broken = true;
+        draw();
+      },
+    );
+    const pA = get("anime").then(
+      (j) => {
+        an = j.results || [];
+        anFail = (j.warnings || []).length > 0;
+        draw();
+      },
+      (e) => {
+        if (e && e.name === "AbortError") return;
+        an = [];
+        broken = true;
+        draw();
+      },
+    );
+    await Promise.all([pT, pA]);
   }
   function usePosterAuto(src) {
     $("pv").textContent = "Memuat poster\u2026";
