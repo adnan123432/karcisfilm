@@ -28,6 +28,7 @@
 <meta name="twitter:description" content="Simpan cerita, rating, dan perjalanan film favoritmu dalam satu tempat.">
 <meta name="twitter:image" content="https://karcis-film.vercel.app/og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=JSON.parse(localStorage.getItem("karcis-prefs")||"{}").t;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -207,6 +208,7 @@
 <div id="authGate" class="auth-gate">
   <div class="auth-glow auth-glow-one"></div>
   <div class="auth-glow auth-glow-two"></div>
+  <div class="auth-glow auth-glow-three"></div>
 
   <section class="auth-card" aria-label="Login Karcis Film">
     <div class="auth-brand">
@@ -235,10 +237,10 @@
       <label class="auth-label" for="authPassword">Password</label>
       <input class="auth-input" id="authPassword" type="password" placeholder="Masukkan password"
         autocomplete="current-password">
+      <button type="button" id="forgotPassword">Lupa password?</button>
     </div>
 
     <button class="auth-submit" id="authLogin" type="button">Login <span aria-hidden="true">→</span></button>
-    <button type="button" id="forgotPassword">Lupa Password?</button>
     <button class="auth-signup" id="authSignup" type="button">Buat akun baru</button>
     <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
     <p class="auth-footnote">Koleksi film pribadimu, tersimpan dengan aman.</p>
