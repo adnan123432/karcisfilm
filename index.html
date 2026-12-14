@@ -37,7 +37,7 @@
     <button class="btn small" id="logout" type="button">Logout</button>
     <div class="brand">
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="9" fill="currentColor"/><circle cx="50" cy="24" r="9" fill="currentColor"/><circle cx="50" cy="76" r="9" fill="currentColor"/><circle cx="24" cy="50" r="9" fill="currentColor"/><circle cx="76" cy="50" r="9" fill="currentColor"/></svg>
-      <div><h1>Karcis Film</h1><p id="hello"></p></div>
+      <div><h1>Karcis Film</h1><p id="hello" role="button" tabindex="0" title="Klik untuk mengubah nama panggilan"></p></div>
     </div>
     <button class="btn small" id="theme" type="button">Ganti tema</button>
   </header>
@@ -164,6 +164,18 @@
       </div>
       <p class="err" id="cErr" role="alert"></p>
       <div class="acts" style="margin:0"><button class="btn primary" id="cSave" type="button">Aktifkan link publik</button><button class="btn danger" id="cOff" type="button">Matikan link</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="bg" id="nbg">
+  <section class="sheet" style="max-width:420px" role="dialog" aria-modal="true" aria-labelledby="nt">
+    <div class="sheet-head"><h2 id="nt">Nama panggilan</h2><button class="btn small" id="nClose" type="button">Tutup</button></div>
+    <p class="hint">Dipakai untuk sapaan dan nama bawaan koleksi publik. Kosongkan untuk memakai nama dari emailmu.</p>
+    <div class="f">
+      <label>Nama panggilan<input id="nInput" maxlength="24" autocomplete="nickname"></label>
+      <p class="err" id="nErr" role="alert"></p>
+      <div class="acts" style="margin:0"><button class="btn primary" id="nSave" type="button">Simpan</button><button class="btn" id="nCancel" type="button">Batal</button></div>
     </div>
   </section>
 </div>

@@ -9,6 +9,7 @@
 
   let currentUser = null;
   let viewOnly = false,
+    userName = "",
     offline = false,
     offlineUid = null,
     syncedSnap = null,
@@ -1813,8 +1814,20 @@ function save() {
   $("shSave").onclick = async () => {
     const b = await shBlob();
     if (!b) return toast("Kartu belum siap, coba lagi");
+    // iPhone/iPad sering memblokir unduhan lewat tombol: pakai menu bagikan (ada "Simpan Gambar")
+    if (isIOS()) {
+      const file = new File([b], shName(), { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: shMode === "stats" ? "Statistik Karcis Film" : shFilm.title });
+        } catch (e) {
+          if (e && e.name !== "AbortError") toast("Gagal menyimpan kartu");
+        }
+        return;
+      }
+    }
     downloadBlob(b);
-    toast("Kartu diunduh");
+    toast("Kartu diunduh. Cek folder Unduhan.");
   };
   $("shShare").onclick = async () => {
     const b = await shBlob();
@@ -1966,7 +1979,7 @@ function save() {
   }
   function collUI() {
     const on = !!pub;
-    $("cName").value = on ? pub.title : $("cName").value || "Koleksi film Adnan";
+    $("cName").value = on ? pub.title : $("cName").value || "Koleksi film " + (userName || "saya");
     $("cNotes").checked = on ? pub.notes : $("cNotes").checked;
     $("cLinkBox").style.display = on ? "" : "none";
     if (on) {
@@ -2376,6 +2389,8 @@ function save() {
     films = list;
     offline = true;
     offlineUid = id;
+    userName = cachedName(id);
+    setGreeting();
     if (!readPending(id)) syncedSnap = raw; // salinan ini = kondisi terakhir yang sudah sinkron
     document.body.classList.toggle("has-pending", !!readPending(id));
     currentUser = null; // tanpa pengguna aktif: tidak ada yang ditulis ke database
@@ -2425,6 +2440,83 @@ function save() {
     });
   }
 
+
+  /* ============ NAMA PANGGILAN ============ */
+  function displayName(user) {
+    const nick = String(((user && user.user_metadata) || {}).nickname || "").trim();
+    if (nick) return nick;
+    // cadangan: dari bagian depan email, mis. "siti.rahma22@gmail.com" -> "Siti"
+    const n = String((user && user.email) || "")
+      .split("@")[0]
+      .split(/[._+-]/)[0]
+      .replace(/\d+$/, "");
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : "";
+  }
+  function cachedName(uid) {
+    try {
+      return localStorage.getItem("karcis-name-" + uid) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function setGreeting() {
+    if (viewOnly) return;
+    const h = new Date().getHours(),
+      g = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
+    $("hello").textContent = g + (userName ? " " + userName : "") + ". Mau nonton apa hari ini?";
+  }
+  function openName() {
+    if (viewOnly) return;
+    if (!currentUser) return toast("Perlu koneksi internet untuk mengubah nama");
+    $("nErr").textContent = "";
+    $("nInput").value = String((currentUser.user_metadata || {}).nickname || "").trim();
+    $("nInput").placeholder = displayName({ email: currentUser.email }) || "Nama panggilan";
+    $("nbg").classList.add("open");
+    $("add").style.display = "none";
+    setTimeout(() => $("nInput").focus(), 60);
+  }
+  function closeName() {
+    $("nbg").classList.remove("open");
+    if (!$("bg").classList.contains("open") && !$("sbg").classList.contains("open") && !$("shbg").classList.contains("open") && !$("cbg").classList.contains("open"))
+      $("add").style.display = "";
+  }
+  $("hello").addEventListener("click", openName);
+  $("hello").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openName();
+    }
+  });
+  $("nClose").onclick = closeName;
+  $("nCancel").onclick = closeName;
+  $("nbg").addEventListener("click", (e) => {
+    if (e.target === $("nbg")) closeName();
+  });
+  $("nInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("nSave").click();
+    if (e.key === "Escape") closeName();
+  });
+  $("nSave").onclick = async () => {
+    const v = $("nInput").value.trim().slice(0, 24);
+    $("nErr").textContent = "";
+    $("nSave").disabled = true;
+    try {
+      const { data, error } = await supabase.auth.updateUser({ data: { nickname: v } });
+      if (error) throw error;
+      currentUser = (data && data.user) || Object.assign({}, currentUser, { user_metadata: Object.assign({}, currentUser.user_metadata, { nickname: v }) });
+      userName = displayName(currentUser);
+      try {
+        localStorage.setItem("karcis-name-" + currentUser.id, userName);
+      } catch (e) {}
+      setGreeting();
+      closeName();
+      toast("Nama panggilan disimpan");
+    } catch (e) {
+      $("nErr").textContent = "Gagal menyimpan: " + ((e && e.message) || e);
+    }
+    $("nSave").disabled = false;
+  };
+
   const fine = matchMedia("(hover:hover) and (pointer:fine)").matches && !reduce;
   let cur = null;
   function flat(c) {
@@ -2446,20 +2538,17 @@ function save() {
     c.style.setProperty("--mx", x * 100 + "%");
     c.style.setProperty("--my", y * 100 + "%");
   });
-  const h = new Date().getHours();
-  $("hello").textContent =
-    (h < 11
-      ? "Selamat pagi Adnan"
-      : h < 15
-        ? "Selamat siang Adnan"
-        : h < 18
-          ? "Selamat sore Adnan"
-          : "Selamat malam Adnan") + ". Mau nonton apa hari ini?";
+  setGreeting();
   addEventListener("resize", () => render());
  
   
 async function enterApp(user) {
   currentUser = user;
+  userName = displayName(user);
+  try {
+    localStorage.setItem("karcis-name-" + user.id, userName);
+  } catch (e) {}
+  setGreeting();
 
   // Ambil pengaturan tampilan saja.
   try {

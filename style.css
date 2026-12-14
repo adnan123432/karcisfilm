@@ -580,7 +580,7 @@ input[type=range]{
     position:fixed;
     left:50%;
     bottom:calc(84px + env(safe-area-inset-bottom,0px));
-    z-index:30;
+    z-index:300;
     background:var(--ink);
     color:var(--bg);
     padding:10px 18px;
@@ -1511,25 +1511,81 @@ input[type=range]{
 
 
 /* Rentang tahun (Series / Anime) */
-label.chk{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
-label.chk input{width:auto;min-width:0;margin:0;padding:0;accent-color:var(--accent,currentColor)}
-#yearHint:empty{display:none}
-#yearHint{margin:-6px 0 0;font-size:.8rem;opacity:.7}
+label.chk{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:500;
+  cursor:pointer
+}
+label.chk input{
+  width:auto;
+  min-width:0;
+  margin:0;
+  padding:0;
+  accent-color:var(--accent,currentColor)
+}
+#yearHint:empty{
+  display:none
+}
+#yearHint{
+  margin:-6px 0 0;
+  font-size:.8rem;
+  opacity:.7
+}
 
 
 /* =========================================
    STATISTIK & KARTU SHARE
    ========================================= */
-.stats-link{appearance:none;width:100%;display:flex;align-items:center;gap:14px;margin:-6px 0 22px;padding:12px 16px;
-  text-align:left;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:18px;
-  backdrop-filter:blur(12px);cursor:pointer;font-family:var(--body);transition:transform .15s,border-color .2s,box-shadow .2s}
-.stats-link:hover{border-color:var(--accent);box-shadow:var(--shadow)}
-.stats-link:active{transform:scale(.985)}
-.sl-ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;
-  background:linear-gradient(135deg,var(--accent),var(--accent2))}
-.sl-ic svg{width:22px;height:22px}
-.sl-tx{flex:1;min-width:0;display:grid;gap:2px}
-.sl-tx b{font:800 1rem var(--display)}
+.stats-link{
+  appearance:none;
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin:-6px 0 22px;
+  padding:12px 16px;
+  text-align:left;
+  color:var(--ink);
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:18px;
+  backdrop-filter:blur(12px);
+  cursor:pointer;
+  font-family:var(--body);
+  transition:transform .15s,border-color .2s,box-shadow .2s
+}
+.stats-link:hover{
+  border-color:var(--accent);
+  box-shadow:var(--shadow)
+}
+.stats-link:active{
+  transform:scale(.985)
+}
+.sl-ic{
+  flex:none;
+  width:42px;
+  height:42px;
+  border-radius:13px;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2))
+}
+.sl-ic svg{
+  width:22px;
+  height:22px
+}
+.sl-tx{
+  flex:1;
+  min-width:0;
+  display:grid;
+  gap:2px
+}
+.sl-tx b{
+  font:800 1rem var(--display)
+}
 .sl-tx small{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-ar{flex:none;font-size:1.3rem;color:var(--accent);transition:transform .2s}
 .stats-link:hover .sl-ar{transform:translateX(4px)}
@@ -1577,50 +1633,174 @@ label.chk input{width:auto;min-width:0;margin:0;padding:0;accent-color:var(--acc
 
 
 /* ---- Tombol cepat (statistik & koleksi publik) ---- */
-.quick{display:grid;grid-template-columns:1fr;gap:10px;margin:-6px 0 22px}
-.quick .stats-link{margin:0}
-@media(min-width:640px){.quick{grid-template-columns:1fr 1fr}}
-.sl-ic.alt{background:linear-gradient(135deg,var(--accent2),var(--cyan))}
-.coll-sheet{max-width:560px}
-#cLinkBox input{font-size:.9rem}
+.quick{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+  margin:-6px 0 22px}
+.quick .stats-link{
+  margin:0
+}
+@media(min-width:640px){
+  .quick{grid-template-columns:1fr 1fr}
+}
+.sl-ic.alt{
+  background:linear-gradient(135deg,var(--accent2),var(--cyan))
+}
+.coll-sheet{
+  max-width:560px
+}
+#cLinkBox input{
+  font-size:.9rem
+}
 
 /* ---- Warna dinamis dari poster ---- */
-.aurora i{transition:background-color 1.2s ease}
-.aurora i:nth-child(1){background:var(--tint,var(--accent))}
-.aurora i:nth-child(2){background:var(--tint2,var(--accent2))}
-.featured[data-tint]{box-shadow:0 22px 60px -18px hsl(var(--ph) 85% 50% / .65),var(--shadow)}
-.featured[data-tint] .pbar i{background:linear-gradient(90deg,hsl(var(--ph) 95% 72%),hsl(calc(var(--ph) + 45) 95% 64%))}
-.featured[data-tint] .live::before{background:hsl(calc(var(--ph) + 150) 95% 65%)}
-.featured[data-tint] .btn.primary{color:hsl(var(--ph) 65% 22%)}
+.aurora i{
+  transition:background-color 1.2s ease
+}
+.aurora i:nth-child(1){
+  background:var(--tint,var(--accent))
+}
+.aurora i:nth-child(2){
+  background:var(--tint2,var(--accent2))
+}
+.featured[data-tint]{
+  box-shadow:0 22px 60px -18px hsl(var(--ph) 85% 50% / .65),var(--shadow)
+}
+.featured[data-tint] .pbar i{
+  background:linear-gradient(90deg,hsl(var(--ph) 95% 72%),hsl(calc(var(--ph) + 45) 95% 64%))
+}
+.featured[data-tint] .live::before{
+  background:hsl(calc(var(--ph) + 150) 95% 65%)
+}
+.featured[data-tint] .btn.primary{
+  color:hsl(var(--ph) 65% 22%)
+}
 
 /* ---- Mode lihat-saja (halaman koleksi publik) ---- */
-body.viewer #add,body.viewer #openColl,body.viewer #authGate{display:none!important}
-body.viewer .featured .acts button{display:none}
+body.viewer #add,body.viewer #openColl,body.viewer #authGate{
+  display:none!important
+}
+body.viewer .featured .acts button{
+  display:none
+}
 
 
 /* ---- Isi otomatis (TMDB / Jikan) ---- */
-.acwrap{position:relative;display:grid;gap:6px}
-#acMsg:empty{display:none}
-.ac{position:absolute;left:0;right:0;top:62px;z-index:6;margin:0;padding:6px;list-style:none;
-  max-height:min(52vh,340px);overflow:auto;background:var(--sheet);border:1px solid var(--line);
-  border-radius:16px;box-shadow:var(--shadow)}
-.ac[hidden]{display:none}
-.ac-it{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;cursor:pointer}
-.ac-it:hover,.ac-it.on{background:var(--glass);outline:1px solid var(--line)}
-.ac-it img,.ac-ph{width:40px;height:58px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,var(--accent),var(--accent2));display:block}
-.ac-tx{min-width:0;display:grid;gap:2px}
-.ac-tx b{font:700 .92rem var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-tx small{font-size:.76rem;color:var(--muted)}
-.ac-note{padding:10px 12px;font-size:.82rem;color:var(--muted)}
+.acwrap{
+  position:relative;
+  display:grid;
+  gap:6px
+}
+#acMsg:empty{
+  display:none
+}
+.ac{
+  position:absolute;
+  left:0;
+  right:0;
+  top:62px;
+  z-index:6;
+  margin:0;
+  padding:6px;
+  list-style:none;
+  max-height:min(52vh,340px);
+  overflow:auto;
+  background:var(--sheet);
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:var(--shadow)
+}
+.ac[hidden]{
+  display:none
+}
+.ac-it{
+  display:grid;
+  grid-template-columns:40px 1fr;
+  gap:10px;
+  align-items:center;
+  padding:8px;
+  border-radius:12px;
+  cursor:pointer
+}
+.ac-it:hover,.ac-it.on{
+  background:var(--glass);
+  outline:1px solid var(--line)
+}
+.ac-it img,.ac-ph{
+  width:40px;
+  height:58px;
+  border-radius:8px;
+  object-fit:cover;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:block
+}
+.ac-tx{
+  min-width:0;
+  display:grid;
+  gap:2px
+}
+.ac-tx b{
+  font:700 .92rem var(--body);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+.ac-tx small{
+  font-size:.76rem;
+  color:var(--muted)
+}
+.ac-note{
+  padding:10px 12px;
+  font-size:.82rem;
+  color:var(--muted)
+}
 
 
 /* ---- PWA: kartu pasang & mode offline ---- */
-.stats-link[hidden]{display:none}
-#installApp{grid-column:1/-1}
-.sl-ic.alt2{background:linear-gradient(135deg,var(--star),var(--accent2))}
-@media (display-mode:standalone){#installApp{display:none!important}}
-body.viewer #installApp{display:none!important}
-body.offline #openColl,body.offline #logout,body.offline #installApp{display:none!important}
-body.offline .brand p::after{content:" \00b7  Offline";font-weight:700;color:var(--star)}
-body.has-pending:not(.offline) .brand p::after{content:" \00b7  Belum tersinkron";font-weight:700;color:var(--star)}
-body.offline.has-pending .brand p::after{content:" \00b7  Offline \00b7  belum tersinkron"}
+.stats-link[hidden]{
+  display:none
+}
+#installApp{
+  grid-column:1/-1
+}
+.sl-ic.alt2{
+  background:linear-gradient(135deg,var(--star),var(--accent2))
+}
+@media (display-mode:standalone){
+  #installApp{display:none!important}
+}
+body.viewer #installApp{
+  display:none!important
+}
+body.offline #openColl,body.offline #logout,body.offline #installApp{
+  display:none!important
+}
+body.offline .brand p::after{
+  content:" \00b7  Offline";
+  font-weight:700;
+  color:var(--star)
+}
+body.has-pending:not(.offline) .brand p::after{
+  content:" \00b7  Belum tersinkron";
+  font-weight:700;
+  color:var(--star)
+}
+body.offline.has-pending .brand p::after{
+  content:" \00b7  Offline \00b7  belum tersinkron"
+}
+
+
+/* ---- Nama panggilan ---- */
+#hello{
+  cursor:pointer;
+  width:fit-content
+}
+#hello:hover,#hello:focus-visible{
+  text-decoration:underline dotted;
+  text-underline-offset:3px
+}
+body.viewer #hello,body.offline #hello{
+  cursor:default;
+  pointer-events:none
+}
