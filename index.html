@@ -34,35 +34,32 @@
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="top">
-    <button class="btn small" id="logout" type="button">Logout</button>
     <div class="brand">
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="50" r="9" fill="currentColor"/><circle cx="50" cy="24" r="9" fill="currentColor"/><circle cx="50" cy="76" r="9" fill="currentColor"/><circle cx="24" cy="50" r="9" fill="currentColor"/><circle cx="76" cy="50" r="9" fill="currentColor"/></svg>
       <div><h1>Karcis Film</h1><p id="hello" role="button" tabindex="0" title="Klik untuk mengubah nama panggilan"></p></div>
     </div>
-    <button class="btn small" id="theme" type="button">Ganti tema</button>
+    <a class="btn small primary viewer-cta" href="/">Buat koleksimu</a>
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Menu akun dan tema" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></button>
+      <div class="menu" id="menu" hidden>
+        <div><span class="menu-lab">Tema</span>
+          <div class="seg2" id="themeSeg"><button type="button" data-th="" aria-pressed="true">Sistem</button><button type="button" data-th="light" aria-pressed="false">Terang</button><button type="button" data-th="dark" aria-pressed="false">Gelap</button></div></div>
+        <button class="menu-item" id="logout" type="button">Logout</button>
+      </div>
+    </div>
   </header>
-  <section id="feat"></section>
+  <section id="feat"><div class="sk-feat sk-b" aria-hidden="true"></div></section>
   <section class="stats" aria-label="Ringkasan">
     <div class="stat"><b id="n1">0</b><span>Sudah ditonton</span></div>
     <div class="stat"><b id="n2">0</b><span id="n2l">Selesai tahun ini</span></div>
     <div class="stat"><b id="n3">–</b><span>Rata-rata rating</span></div>
   </section>
-  <div class="quick">
-  <button class="stats-link" id="openStats" type="button">
-    <span class="sl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-5"/></svg></span>
-    <span class="sl-tx"><b>Statistik tontonan</b><small>Grafik, genre favorit, dan sebaran rating</small></span>
-    <span class="sl-ar" aria-hidden="true">&rarr;</span>
-  </button>
-  <button class="stats-link" id="openColl" type="button">
-    <span class="sl-ic alt" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
-    <span class="sl-tx"><b>Koleksi publik</b><small>Bagikan daftar tontonanmu lewat satu link</small></span>
-    <span class="sl-ar" aria-hidden="true">&rarr;</span>
-  </button>
-  <button class="stats-link" id="installApp" type="button" hidden>
-    <span class="sl-ic alt2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span>
-    <span class="sl-tx"><b>Pasang aplikasi</b><small id="installSub">Buka lebih cepat langsung dari layar utama</small></span>
-    <span class="sl-ar" aria-hidden="true">&rarr;</span>
-  </button>
+  <div class="install-wrap">
+    <button class="install-bar" id="installApp" type="button" hidden>
+      <span class="sl-ic alt2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span>
+      <span><b>Pasang aplikasi</b><small id="installSub">Buka lebih cepat langsung dari layar utama</small></span>
+    </button>
+    <button class="install-x" id="installDismiss" type="button" aria-label="Sembunyikan ajakan pasang aplikasi">&times;</button>
   </div>
   <div class="tabs" role="tablist" id="tabs">
     <b class="ind" id="ind"></b>
@@ -70,17 +67,20 @@
     <button class="tab" role="tab" data-t="watched">Sudah ditonton<i></i></button>
     <button class="tab" role="tab" data-t="plan">Ingin ditonton<i></i></button>
   </div>
-  <div class="category-filter" id="categoryFilter" aria-label="Filter kategori tontonan"></div>
-  <div class="chips" id="chips"></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Cari judul, produksi, atau genre" aria-label="Cari film">
-    <select id="sort" aria-label="Urutkan"><option value="new">Terbaru ditambahkan</option><option value="title">Judul A–Z</option><option value="year">Tahun terbit</option><option value="rating">Rating tertinggi</option></select>
-    <div class="seg2" id="view"><button type="button" data-v="grid" aria-pressed="true">Kisi</button><button type="button" data-v="list" aria-pressed="false">Daftar</button></div>
+    <button class="btn filter-btn" id="openFilter" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filter<span class="fbadge" id="fBadge" hidden>0</span></button>
   </div>
-  <ul class="list" id="list"></ul>
+  <div class="active-filters" id="activeF" aria-label="Filter aktif"></div>
+  <ul class="list" id="list" aria-busy="true"><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li><li class="card sk" aria-hidden="true"><div class="sk-b sk-poster"></div><div class="info"><div class="sk-b sk-l"></div><div class="sk-b sk-l short"></div></div></li></ul>
 </div>
 <button class="btn primary fab" id="add" type="button">+ Tambah film</button>
-<div class="toast" id="toast" role="status"></div>
+<nav class="bnav" aria-label="Navigasi utama">
+  <button type="button" id="navHome" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Beranda</button>
+  <button type="button" id="openStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>Statistik</button>
+  <button type="button" id="openColl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Koleksi</button>
+</nav>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button></div>
 
 <div class="bg" id="bg">
   <form class="sheet" id="form" onsubmit="return false" role="dialog" aria-modal="true" aria-labelledby="ft">
@@ -98,19 +98,6 @@
           <option value="Anime">Anime</option>
         </select>
       </label>
-      <div class="row" id="yearRow">
-        <label><span id="lYearT">Tahun terbit</span><input id="fYear" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2024"></label>
-        <label id="lYearEnd">Tahun selesai<input id="fYearEnd" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2025"></label>
-      </div>
-      <label class="chk" id="lOngoing"><input id="fOngoing" type="checkbox"> Masih tayang (tampil sebagai &ldquo;Sekarang&rdquo;)</label>
-      <p class="hint" id="yearHint"></p>
-      <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>
-      <div class="gsel" id="gsel"></div><div class="gsel" id="gsug" aria-label="Saran genre"></div>
-      <label>Produksi (studio/rumah produksi)<input id="fStudio" maxlength="80" autocomplete="off"></label>
-      <div class="f" style="gap:8px"><label style="margin:0">Poster (opsional)</label>
-        <div class="pz">Salin gambar dari Google (klik kanan, Salin gambar), lalu tekan Ctrl+V di sini. Di ponsel, tahan gambar lalu pilih Salin, kemudian tempel.</div>
-        <input id="fUrl" type="url" placeholder="Atau tempel tautan gambar (https://...)" inputmode="url">
-        <input id="fPoster" type="file" accept="image/*" aria-label="Atau pilih file gambar"><span class="hint" id="pv"></span></div>
       <div><label style="margin-bottom:4px">Status</label>
         <div class="seg" id="fStatus"><button type="button" class="btn" data-v="watching">Sedang ditonton</button><button type="button" class="btn" data-v="watched">Sudah ditonton</button><button type="button" class="btn" data-v="plan">Ingin ditonton</button></div></div>
       <div id="lProg" class="f">
@@ -124,7 +111,25 @@
       </div>
       <label id="lDate">Tanggal selesai ditonton
         <input id="fDate" type="date"></label>
-      <label>Catatan pribadi<textarea id="fNote" rows="3" maxlength="400" placeholder="Kesan, adegan favorit, atau siapa yang menemani"></textarea></label>
+      <details class="more" id="fMore">
+        <summary><span>Detail lainnya<small id="fMoreHint">Tahun, genre, produksi, poster, catatan</small></span></summary>
+        <div class="f">
+          <div class="row" id="yearRow">
+            <label><span id="lYearT">Tahun terbit</span><input id="fYear" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2024"></label>
+            <label id="lYearEnd">Tahun selesai<input id="fYearEnd" type="number" min="1888" max="2100" inputmode="numeric" placeholder="2025"></label>
+          </div>
+          <label class="chk" id="lOngoing"><input id="fOngoing" type="checkbox"> Masih tayang (tampil sebagai &ldquo;Sekarang&rdquo;)</label>
+          <p class="hint" id="yearHint"></p>
+          <label>Tambah genre<input id="fGenre" maxlength="40" placeholder="Ketik lalu Enter atau koma"></label>
+          <div class="gsel" id="gsel"></div><div class="gsel" id="gsug" aria-label="Saran genre"></div>
+          <label>Produksi (studio/rumah produksi)<input id="fStudio" maxlength="80" autocomplete="off"></label>
+          <div class="f" style="gap:8px"><label style="margin:0">Poster (opsional)</label>
+            <div class="pz">Tempel gambar di sini (Ctrl+V atau tahan lalu Tempel), atau pakai tautan / file di bawah.</div>
+            <input id="fUrl" type="url" placeholder="Atau tempel tautan gambar (https://...)" inputmode="url">
+            <input id="fPoster" type="file" accept="image/*" aria-label="Atau pilih file gambar"><span class="hint" id="pv"></span></div>
+          <label>Catatan pribadi<textarea id="fNote" rows="3" maxlength="400" placeholder="Kesan, adegan favorit, atau siapa yang menemani"></textarea></label>
+        </div>
+      </details>
       <p class="err" id="err" role="alert"></p>
       <div class="acts" style="margin:0"><button class="btn primary" id="save" type="button">Simpan</button><button class="btn" id="cancel" type="button">Batal</button></div>
     </div>
@@ -177,6 +182,25 @@
       <p class="err" id="nErr" role="alert"></p>
       <div class="acts" style="margin:0"><button class="btn primary" id="nSave" type="button">Simpan</button><button class="btn" id="nCancel" type="button">Batal</button></div>
     </div>
+  </section>
+</div>
+
+<div class="bg" id="fbg">
+  <section class="sheet filter-sheet" role="dialog" aria-modal="true" aria-labelledby="flt">
+    <div class="sheet-head"><h2 id="flt">Filter &amp; tampilan</h2><button class="btn small" id="fClose" type="button">Selesai</button></div>
+    <div class="fgroup"><h3>Jenis tontonan</h3><div class="category-filter" id="categoryFilter" aria-label="Filter kategori tontonan"></div></div>
+    <div class="fgroup"><h3>Genre</h3><div class="chips" id="chips"></div></div>
+    <div class="fgroup"><h3>Urutkan</h3>
+      <select id="sort" aria-label="Urutkan"><option value="new">Terbaru ditambahkan</option><option value="title">Judul A–Z</option><option value="year">Tahun terbit</option><option value="rating">Rating tertinggi</option></select></div>
+    <div class="fgroup"><h3>Tampilan</h3>
+      <div class="seg2" id="view"><button type="button" data-v="grid" aria-pressed="true">Kisi</button><button type="button" data-v="list" aria-pressed="false">Daftar</button></div></div>
+    <div class="acts"><button class="btn" id="fReset" type="button" hidden>Reset filter</button><button class="btn primary" id="fDone" type="button">Lihat hasil</button></div>
+  </section>
+</div>
+
+<div class="bg" id="dbg">
+  <section class="sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="dt">
+    <div id="dBody"></div>
   </section>
 </div>
 

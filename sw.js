@@ -2,7 +2,7 @@
 // Strategi: jaringan dulu untuk file aplikasi sendiri (update dari deploy langsung terlihat),
 // cadangan dari cache saat offline. Panggilan data (Supabase, /api, TMDB, AniList) tidak disentuh.
 // Ganti VERSION setiap kali daftar SHELL berubah agar cache lama dibersihkan.
-const VERSION = "karcis-v1";
+const VERSION = "karcis-v2";
 const SHELL = ["/", "/style.css", "/script.js", "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"];
 const CDN_HOSTS = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 

@@ -82,12 +82,27 @@
       encodeURIComponent(f.title + " " + (f.year || "") + " trailer")
     );
   }
-  function toast(m) {
-    const t = $("toast");
-    t.textContent = m;
-    t.classList.add("on");
+  function toast(m, act) {
+    const t = $("toast"),
+      b = $("toastAct");
+    $("toastMsg").textContent = m;
     clearTimeout(toastT);
-    toastT = setTimeout(() => t.classList.remove("on"), 2200);
+    if (act) {
+      b.hidden = false;
+      b.textContent = act.label;
+      b.onclick = () => {
+        clearTimeout(toastT);
+        t.classList.remove("on");
+        act.fn();
+      };
+      t.classList.add("has-act");
+    } else {
+      b.hidden = true;
+      b.onclick = null;
+      t.classList.remove("has-act");
+    }
+    t.classList.add("on");
+    toastT = setTimeout(() => t.classList.remove("on"), act ? 6000 : 2200);
   }
   function savePrefs() {
     try {
@@ -432,33 +447,36 @@ function save() {
   }
 
   function card(f, i) {
+    const tl = trailer(f);
     let acts = "";
-    if (f.status === "watching")
+    if (viewOnly) {
+      acts = '<a class="btn small" target="_blank" rel="noopener" href="' + tl + '">Trailer</a>';
+    } else {
+      if (f.status === "watching")
+        acts +=
+          '<button class="btn small primary grow" data-a="done" data-id="' + f.id + '" aria-label="Tandai selesai: ' + esc(f.title) + '">\u2713 Selesai</button>';
+      else if (f.status === "plan")
+        acts +=
+          '<button class="btn small primary grow" data-a="start" data-id="' + f.id + '" aria-label="Mulai menonton: ' + esc(f.title) + '">\u25b6 Mulai</button>';
+      else
+        acts +=
+          '<button class="btn small primary grow" data-a="share" data-id="' + f.id + '" aria-label="Bagikan: ' + esc(f.title) + '">Bagikan</button>';
       acts +=
-        '<button class="btn small primary" data-a="done" data-id="' +
-        f.id +
-        '">Tandai selesai</button>';
-    if (f.status === "plan")
-      acts +=
-        '<button class="btn small primary" data-a="start" data-id="' +
-        f.id +
-        '">Mulai menonton</button>';
-    if (f.status === "watched")
-      acts += '<button class="btn small primary" data-a="share" data-id="' + f.id + '">Bagikan</button>';
-    acts += '<button class="btn small" data-a="edit" data-id="' + f.id + '">Ubah</button>';
-    acts +=
-      confirmId === f.id
-        ? '<button class="btn small danger" data-a="del" data-id="' +
-          f.id +
-          '">Ya, hapus</button><button class="btn small" data-a="no">Batal</button>'
-        : '<button class="btn small danger" data-a="ask" data-id="' + f.id + '">Hapus</button>';
-    if (viewOnly) acts = "";
+        '<div class="cmenu-wrap"><button type="button" class="btn small more" data-a="more" data-id="' + f.id +
+        '" aria-label="Aksi lainnya: ' + esc(f.title) + '" aria-haspopup="true" aria-expanded="false">\u22ef</button>' +
+        '<div class="cmenu">' +
+        '<button type="button" data-a="detail" data-id="' + f.id + '">Lihat detail</button>' +
+        '<button type="button" data-a="edit" data-id="' + f.id + '">Ubah</button>' +
+        '<a target="_blank" rel="noopener" href="' + tl + '">Trailer</a>' +
+        '<button type="button" class="danger" data-a="del" data-id="' + f.id + '">Hapus</button>' +
+        "</div></div>";
+    }
     return (
       '<li class="card' +
       (anim ? " in" : "") +
       '" style="--i:' +
       Math.min(i, 14) +
-      '" data-s="' +
+      '" data-fid="' + f.id + '" data-s="' +
       f.status +
       '"><div class="poster" style="--h:' +
       hue(f.title) +
@@ -471,9 +489,9 @@ function save() {
       (f.poster ? "<b></b>" : "<b>" + esc(f.title.charAt(0).toUpperCase()) + "</b>") +
       "<small>" +
       esc(yearLabel(f)) +
-      '</small></div><div class="info"><h3>' +
+      '</small></div><div class="info"><h3><button type="button" class="ttl" data-a="detail" data-id="' + f.id + '">' +
       esc(f.title) +
-      '</h3><p class="meta">' +
+      '</button></h3><p class="meta">' +
       (f.studio ? esc(f.studio) : "Produksi belum diisi") +
       "</p>" +
       '<div class="tags"><span class="tag type-tag">' + esc(TYPES.includes(f.type) ? f.type : "Movie") + '</span>' +
@@ -487,11 +505,7 @@ function save() {
           (f.progress ? '<p class="prog">' + esc(f.progress) + "</p>" : "")
         : "") +
       (f.note ? '<p class="note">' + esc(f.note) + "</p>" : "") +
-      '<div class="acts"><a class="btn small" target="_blank" rel="noopener" href="' +
-      trailer(f) +
-      '">Trailer</a>' +
-      acts +
-      "</div></div></li>"
+      '<div class="acts">' + acts + "</div></div></li>"
     );
   }
     function render() {
@@ -517,6 +531,7 @@ function save() {
     feat();
     chips();
     categoryUI();
+    filterUI();
     tabsUI(c);
     const q = $("q").value.trim().toLowerCase(),
       s = $("sort").value;
@@ -541,13 +556,8 @@ function save() {
     document
       .querySelectorAll("#view button")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
-    L.innerHTML = arr.length
-      ? arr.map(card).join("")
-      : '<li class="empty">' +
-        (q || genreF || typeF
-          ? "Tidak ada tontonan yang cocok dengan pencarian atau filter."
-          : "Belum ada film di daftar “" + LABEL[tab] + "”. Tekan Tambah film untuk memulai.") +
-        "</li>";
+    L.removeAttribute("aria-busy");
+    L.innerHTML = arr.length ? arr.map(card).join("") : emptyHTML(!!(q || genreF || typeF), c);
     anim = false;
   }
   const SUG = [
@@ -677,6 +687,8 @@ function save() {
     rate = f ? Number(f.rating) || 0 : 0;
     $("fRating").value = rate ? rate.toFixed(1) : "";
     $("err").textContent = "";
+    $("fMore").open = !!f;
+    $("fMoreHint").textContent = "Tahun, genre, produksi, poster, catatan";
     autoMeta = null;
     acClose();
     $("acMsg").textContent = "Ketik judul untuk mengisi data dan poster secara otomatis.";
@@ -687,6 +699,10 @@ function save() {
     $("bg").classList.add("open");
     $("add").style.display = "none";
     setTimeout(() => $("fTitle").focus(), 50);
+  }
+  function showErr(msg) {
+    $("err").textContent = msg;
+    if (msg && !/^Judul/.test(msg)) $("fMore").open = true;
   }
   function closeForm() {
     acClose();
@@ -726,7 +742,13 @@ function save() {
     if (e.target === $("bg")) closeForm();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeForm();
+    if (e.key === "Escape") {
+      closeForm();
+      closeFilter();
+      closeDetail();
+      setMenu(false);
+      closeCardMenus();
+    }
   });
   $("fPct").oninput = () => {
     $("pctv").textContent = $("fPct").value + "%";
@@ -826,28 +848,28 @@ function save() {
       ongoing = range && $("fOngoing").checked,
       ye = range && !ongoing ? parseInt($("fYearEnd").value, 10) : NaN;
     if (!t) {
-      $("err").textContent = "Judul film wajib diisi.";
+      showErr("Judul film wajib diisi.");
       $("fTitle").focus();
       return;
     }
     if ($("fYear").value && (isNaN(y) || y < 1888 || y > 2100)) {
-      $("err").textContent = (range ? "Tahun mulai" : "Tahun terbit") + " harus antara 1888 dan 2100.";
+      showErr((range ? "Tahun mulai" : "Tahun terbit") + " harus antara 1888 dan 2100.");
       return;
     }
     if (range && !ongoing && $("fYearEnd").value && (isNaN(ye) || ye < 1888 || ye > 2100)) {
-      $("err").textContent = "Tahun selesai harus antara 1888 dan 2100.";
+      showErr("Tahun selesai harus antara 1888 dan 2100.");
       return;
     }
     if (range && (ongoing || !isNaN(ye)) && !y) {
-      $("err").textContent = "Isi tahun mulai terlebih dahulu.";
+      showErr("Isi tahun mulai terlebih dahulu.");
       return;
     }
     if (!isNaN(ye) && ye < y) {
-      $("err").textContent = "Tahun selesai tidak boleh lebih awal dari tahun mulai.";
+      showErr("Tahun selesai tidak boleh lebih awal dari tahun mulai.");
       return;
     }
     if (type === "Series" && y && !ongoing && isNaN(ye)) {
-      $("err").textContent = "Series: isi tahun selesai, atau centang \u201cMasih tayang\u201d.";
+      showErr("Series: isi tahun selesai, atau centang \u201cMasih tayang\u201d.");
       return;
     }
     const d = {
@@ -921,32 +943,224 @@ function save() {
     anim = true;
     render();
   };
-  $("theme").onclick = () => {
-    const r = document.documentElement,
-      dark = r.dataset.theme
-        ? r.dataset.theme === "dark"
-        : matchMedia("(prefers-color-scheme:dark)").matches;
-    r.dataset.theme = dark ? "light" : "dark";
+  function themeUI() {
+    const t = document.documentElement.dataset.theme || "";
+    document.querySelectorAll("#themeSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.th === t));
+  }
+  $("themeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.th) document.documentElement.dataset.theme = b.dataset.th;
+    else delete document.documentElement.dataset.theme;
     savePrefs();
+    themeUI();
+  });
+  function setMenu(on) {
+    $("menu").hidden = !on;
+    $("menuBtn").setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) themeUI();
+  }
+  $("menuBtn").onclick = () => setMenu($("menu").hidden);
+  $("menu").addEventListener("click", (e) => {
+    if (e.target.closest(".menu-item")) setMenu(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (!$("menu").hidden && !e.target.closest(".menu-wrap")) setMenu(false);
+  });
+  $("navHome").onclick = () => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  /* ============ FILTER, DETAIL, MENU KARTU ============ */
+  function anySheetOpen() {
+    return !!document.querySelector(".bg.open");
+  }
+  function openFilter() {
+    $("fbg").classList.add("open");
+    $("add").style.display = "none";
+  }
+  function closeFilter() {
+    if (!$("fbg").classList.contains("open")) return;
+    $("fbg").classList.remove("open");
+    if (!anySheetOpen()) $("add").style.display = "";
+  }
+  $("openFilter").onclick = openFilter;
+  $("fClose").onclick = closeFilter;
+  $("fDone").onclick = closeFilter;
+  $("fbg").addEventListener("click", (e) => {
+    if (e.target === $("fbg")) closeFilter();
+  });
+  function resetFilters() {
+    typeF = "";
+    genreF = "";
+    $("sort").value = "new";
+    anim = true;
+    render();
+  }
+  $("fReset").onclick = resetFilters;
+  function filterUI() {
+    const n = (typeF ? 1 : 0) + (genreF ? 1 : 0) + ($("sort").value !== "new" ? 1 : 0);
+    $("fBadge").hidden = !n;
+    $("fBadge").textContent = n;
+    $("fReset").hidden = !n;
+    const c = [];
+    if (typeF) c.push(["type", typeF]);
+    if (genreF) c.push(["genre", genreF]);
+    $("activeF").innerHTML = c
+      .map(
+        (x) =>
+          '<button type="button" class="afchip" data-clear="' + x[0] + '" aria-label="Hapus filter ' + esc(x[1]) + '">' +
+          esc(x[1]) + ' <span aria-hidden="true">\u00d7</span></button>',
+      )
+      .join("");
+  }
+  $("activeF").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-clear]");
+    if (!b) return;
+    if (b.dataset.clear === "type") typeF = "";
+    else genreF = "";
+    anim = true;
+    render();
+  });
+
+  const EMPTY = {
+    watching: ["Belum ada yang sedang ditonton", "Mulai film baru, atau pilih dari daftar ingin ditonton."],
+    watched: ["Belum ada riwayat tontonan", "Tandai film yang sudah selesai untuk menyimpan rating dan catatanmu."],
+    plan: ["Daftar tontonan masih kosong", "Catat film yang ingin kamu tonton nanti."],
   };
+  function emptyHTML(filtered, c) {
+    const ic =
+      '<span class="e-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M8 5v4M16 5v4"/></svg></span>';
+    if (filtered)
+      return (
+        '<li class="empty">' + ic + "<b>Tidak ada yang cocok</b><p>Coba ubah kata kunci atau filter yang aktif.</p>" +
+        (viewOnly ? "" : '<button type="button" class="btn small" data-a="resetf">Reset pencarian &amp; filter</button>') +
+        "</li>"
+      );
+    if (viewOnly)
+      return '<li class="empty">' + ic + "<b>Belum ada tontonan di sini</b><p>Daftar &ldquo;" + esc(LABEL[tab]) + "&rdquo; masih kosong.</p></li>";
+    const m = EMPTY[tab];
+    let cta = '<button type="button" class="btn primary small" data-a="addnew">+ Tambah film</button>';
+    if (tab === "watching" && c && c.plan)
+      cta += ' <button type="button" class="btn small" data-a="gotoplan">Lihat daftar ingin ditonton</button>';
+    return '<li class="empty">' + ic + "<b>" + m[0] + "</b><p>" + m[1] + "</p><div class=\"acts\">" + cta + "</div></li>";
+  }
+
+  function closeCardMenus() {
+    document.querySelectorAll(".card.menu-open").forEach((c) => {
+      c.classList.remove("menu-open");
+      const m = c.querySelector(".more");
+      if (m) m.setAttribute("aria-expanded", "false");
+    });
+  }
+  function toggleCardMenu(btn) {
+    const li = btn.closest(".card"),
+      was = li.classList.contains("menu-open");
+    closeCardMenus();
+    if (!was) {
+      li.classList.add("menu-open");
+      btn.setAttribute("aria-expanded", "true");
+    }
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".cmenu-wrap")) closeCardMenus();
+  });
+
+  function openDetail(f) {
+    if (!f) return;
+    const st = f.status,
+      fact = (l, v) => '<div class="fact"><span>' + l + "</span><b>" + esc(v) + "</b></div>";
+    let facts = "";
+    if (f.rating) facts += fact("Rating", "\u2605 " + Number(f.rating).toFixed(1) + " / 10");
+    if (f.date) facts += fact("Selesai ditonton", fmtDate(f.date));
+    if (st === "watching" && (f.pct || f.progress))
+      facts += fact("Progres", (f.pct ? f.pct + "%" : "") + (f.pct && f.progress ? " \u00b7 " : "") + (f.progress || ""));
+    let primary = "";
+    if (!viewOnly) {
+      if (st === "watching") primary = '<button class="btn primary" data-a="done" data-id="' + f.id + '">Tandai selesai</button>';
+      else if (st === "plan") primary = '<button class="btn primary" data-a="start" data-id="' + f.id + '">Mulai menonton</button>';
+      else primary = '<button class="btn primary" data-a="share" data-id="' + f.id + '">Bagikan</button>';
+    }
+    $("dBody").innerHTML =
+      '<div class="d-poster" style="--h:' + hue(f.title) + ";" +
+      (f.poster ? "background:url('" + esc(f.poster) + "') center top/cover;" : "") +
+      '"><button type="button" class="d-x" data-a="close" aria-label="Tutup">\u00d7</button></div>' +
+      '<div class="d-body"><span class="d-status" data-s="' + st + '">' + esc(LABEL[st] || "") + "</span>" +
+      '<h2 id="dt">' + esc(f.title) + "</h2>" +
+      '<p class="meta">' + esc([f.studio, yearLabel(f)].filter(Boolean).join(" \u00b7 ") || "Produksi belum diisi") + "</p>" +
+      '<div class="tags"><span class="tag type-tag">' + esc(TYPES.includes(f.type) ? f.type : "Movie") + "</span>" +
+      gl(f).map((x) => '<span class="tag">' + esc(x) + "</span>").join("") + "</div>" +
+      (facts ? '<div class="d-facts">' + facts + "</div>" : "") +
+      (f.note ? '<p class="note">' + esc(f.note) + "</p>" : "") +
+      '<div class="acts">' + primary +
+      (viewOnly ? "" : '<button class="btn" data-a="edit" data-id="' + f.id + '">Ubah</button>') +
+      '<a class="btn" target="_blank" rel="noopener" href="' + trailer(f) + '">Trailer</a>' +
+      (viewOnly ? "" : '<button class="btn danger" data-a="del" data-id="' + f.id + '">Hapus</button>') +
+      "</div></div>";
+    $("dbg").classList.add("open");
+    $("add").style.display = "none";
+    $("dBody").querySelector(".d-x").focus();
+  }
+  function closeDetail() {
+    if (!$("dbg").classList.contains("open")) return;
+    $("dbg").classList.remove("open");
+    if (!anySheetOpen()) $("add").style.display = "";
+  }
+  $("dbg").addEventListener("click", (e) => {
+    if (e.target === $("dbg")) closeDetail();
+  });
+  $("dBody").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    closeDetail();
+    if (b.dataset.a !== "close") onAct(e);
+  });
+
+  function undoDel(f) {
+    if (!f || films.some((x) => x.id === f.id)) return;
+    films.push(f);
+    save();
+    anim = false;
+    render();
+    toast("Film dikembalikan");
+  }
   function onAct(e) {
     const b = e.target.closest("button");
     if (!b) return;
+    const a = b.dataset.a;
+    if (a === "addnew") {
+      openForm(null);
+      return;
+    }
+    if (a === "resetf") {
+      $("q").value = "";
+      resetFilters();
+      return;
+    }
+    if (a === "gotoplan") {
+      tab = "plan";
+      anim = true;
+      render();
+      return;
+    }
+    if (a === "more") {
+      toggleCardMenu(b);
+      return;
+    }
     const id = +b.dataset.id,
-      a = b.dataset.a,
       f = films.find((x) => x.id === id);
-    if (a === "ask") confirmId = id;
-    else if (a === "no") confirmId = null;
-    else if (a === "del") {
+    if (!f) return;
+    closeCardMenus();
+    if (a === "detail") {
+      openDetail(f);
+      return;
+    } else if (a === "del") {
       films = films.filter((x) => x.id !== id);
       confirmId = null;
       save();
-      toast("Film dihapus");
+      toast("Film dihapus", { label: "Urungkan", fn: () => undoDel(f) });
     } else if (a === "edit") {
       openForm(f);
       return;
     } else if (a === "share") {
-      if (f) openShare(f);
+      openShare(f);
       return;
     } else if (a === "done") {
       f.status = "watched";
@@ -967,7 +1181,17 @@ function save() {
     } else return;
     render();
   }
-  $("list").addEventListener("click", onAct);
+  $("list").addEventListener("click", (e) => {
+    if (e.target.closest("button, a")) {
+      onAct(e);
+      return;
+    }
+    const li = e.target.closest(".card[data-fid]");
+    if (li && e.target.closest(".poster, .info")) {
+      closeCardMenus();
+      openDetail(films.find((x) => x.id === +li.dataset.fid));
+    }
+  });
   $("feat").addEventListener("click", onAct);
 
   /* ============ STATISTIK ============ */
@@ -2300,6 +2524,7 @@ function save() {
     load("https://wsrv.nl/?url=" + encodeURIComponent(src) + "&w=500&output=jpg", () => useUrl(src));
   }
   function fillFromResult(d) {
+    $("fMoreHint").textContent = "Terisi otomatis: tahun, genre, produksi, poster";
     $("fTitle").value = d.title || $("fTitle").value;
     if (TYPES.indexOf(d.type) >= 0) $("fType").value = d.type;
     $("fOngoing").checked = !!d.ongoing;
@@ -2429,6 +2654,15 @@ function save() {
     } else if (isIOS()) {
       toast("Ketuk Bagikan, lalu Tambah ke Layar Utama");
     }
+  };
+  try {
+    if (localStorage.getItem("karcis-install-dismiss")) document.body.classList.add("install-dismissed");
+  } catch (e) {}
+  $("installDismiss").onclick = () => {
+    document.body.classList.add("install-dismissed");
+    try {
+      localStorage.setItem("karcis-install-dismiss", "1");
+    } catch (e) {}
   };
   if (isIOS() && !isStandalone()) {
     $("installSub").textContent = "Ketuk Bagikan, lalu Tambah ke Layar Utama";
